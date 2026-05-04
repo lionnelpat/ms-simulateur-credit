@@ -1,0 +1,53 @@
+# bitbucket-pipelines.yml — ms-simulateur-credit (identique pour les autres MS)
+
+image: maven:3.9-eclipse-temurin-21
+
+definitions:
+  caches:
+    maven: ~/.m2
+
+  steps:
+    - step: &build-and-test
+        name: Build & Test
+        caches: [maven]
+        script:
+          - mvn clean verify -B
+        artifacts:
+          - target/*.jar
+
+    - step: &code-quality
+        name: Code Quality
+        caches: [maven]
+        script:
+          - mvn checkstyle:check -B
+
+pipelines:
+  # Sur chaque push dans une branche feature/*
+  branches:
+    feature/*:
+      - step: *build-and-test
+
+    develop:
+      - step: *build-and-test
+      - step: *code-quality
+      - step:
+          name: Build Docker Image (develop)
+          services: [docker]
+          script:
+            - docker build -t ms-simulateur-credit:develop-${BITBUCKET_BUILD_NUMBER} .
+          # Image stockée localement pour l'instant
+          # En Phase 2 : push vers registry
+
+    release/*:
+      - step: *build-and-test
+      - step: *code-quality
+
+    main:
+      - step: *build-and-test
+      - step:
+          name: Build & Tag Release
+          services: [docker]
+          script:
+            - export VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
+            - docker build -t ms-simulateur-credit:${VERSION} .
+            - echo "Release ${VERSION} prête au déploiement"
