@@ -1,0 +1,32 @@
+# Désactive toutes les connexions infra pour les tests unitaires CI
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+  cloud:
+    consul:
+      enabled: false
+      config:
+        enabled: false
+      discovery:
+        enabled: false
+  data:
+    redis:
+      host: localhost   # ne sera pas contacté car les beans Redis sont mockés
+
+# Désactive Keycloak/OAuth2 pour les tests
+security:
+  oauth2:
+    resourceserver:
+      jwt:
+        jwk-set-uri: http://localhost/mock-jwks
+
+# Désactive Liquibase (H2 gère le schéma via ddl-auto)
+liquibase:
+  enabled: false
