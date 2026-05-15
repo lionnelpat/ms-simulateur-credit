@@ -91,8 +91,8 @@ public class SimSimulation {
     @Column(name = "taux_saisi", nullable = false, precision = 6, scale = 3)
     private BigDecimal tauxSaisi;
 
-    /** Salaire net mensuel en FCFA — utilisé pour le taux d'endettement */
-    @Column(name = "salaire", nullable = false, precision = 15, scale = 2)
+    /** Salaire net mensuel en FCFA — optionnel, utilisé pour le taux d'endettement */
+    @Column(name = "salaire", precision = 15, scale = 2)
     private BigDecimal salaire;
 
     // ===== RÉSULTATS CALCULÉS =====
@@ -123,15 +123,15 @@ public class SimSimulation {
     @Column(name = "montant_total_interets", nullable = false, precision = 15, scale = 2)
     private BigDecimal montantTotalInterets;
 
-    /** Taux d'endettement = (montant_echeance / salaire) × 100 */
-    @Column(name = "taux_endettement", nullable = false, precision = 5, scale = 2)
+    /** Taux d'endettement = (montant_echeance / salaire) × 100. Null si salaire non fourni. */
+    @Column(name = "taux_endettement", precision = 5, scale = 2)
     private BigDecimal tauxEndettement;
 
     /**
      * Indique si une alerte de sur-endettement a été affichée au prospect.
-     * true si taux_endettement > 33% (seuil BCEAO).
+     * Null si salaire non fourni, true si taux_endettement > 33% (seuil BCEAO).
      */
-    @Column(name = "alerte_endettement", nullable = false)
+    @Column(name = "alerte_endettement")
     private Boolean alerteEndettement;
 
     // ===== MÉTADONNÉES =====

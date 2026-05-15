@@ -25,15 +25,18 @@ public record SimulationResultDTO(
         /** Taux effectif appliqué = taux_saisi + coefficient_taxe */
         BigDecimal tauxEffectif,
 
-        /** Taux d'endettement en % = (montant_echeance / salaire) × 100 */
+        /**
+         * Taux d'endettement en % = (montant_echeance / salaire) × 100.
+         * null si le salaire n'a pas été fourni.
+         */
         BigDecimal tauxEndettement,
 
         /**
          * true si le taux d'endettement dépasse le seuil configuré (défaut 33%).
-         * Non bloquant — le prospect peut continuer sa simulation.
+         * null si le salaire n'a pas été fourni (calcul impossible).
          */
         @JsonProperty("alerte_endettement")
-        boolean alerteEndettement,
+        Boolean alerteEndettement,
 
         /** Tableau d'amortissement complet (n lignes pour n mois) */
         List<LigneAmortissementDTO> tableauAmortissement

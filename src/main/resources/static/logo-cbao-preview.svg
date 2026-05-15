@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" viewBox="0 0 425.2 346.5">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #e85641;
+      }
+
+      .cls-2 {
+        fill: #1f191b;
+      }
+
+      .cls-3 {
+        fill: url(#Dégradé_sans_nom_6-5);
+      }
+
+      .cls-4 {
+        fill: url(#Dégradé_sans_nom_6-3);
+      }
+
+      .cls-4, .cls-5, .cls-6, .cls-7, .cls-8 {
+        isolation: isolate;
+      }
+
+      .cls-4, .cls-5, .cls-8 {
+        opacity: .8;
+      }
+
+      .cls-5 {
+        fill: url(#Dégradé_sans_nom_6-4);
+      }
+
+      .cls-6 {
+        fill: url(#Dégradé_sans_nom_6-2);
+      }
+
+      .cls-6, .cls-7 {
+        opacity: .9;
+      }
+
+      .cls-7 {
+        fill: url(#Dégradé_sans_nom_6);
+      }
+
+      .cls-8 {
+        fill: url(#Dégradé_sans_nom_2);
+      }
+
+      .cls-9 {
+        fill: #f8b720;
+      }
+    </style>
+    <linearGradient id="Dégradé_sans_nom_2" data-name="Dégradé sans nom 2" x1="326.4" y1="1087" x2="267.3" y2="979.5" gradientTransform="translate(2 -702)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="0" stop-color="#fff" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_6" data-name="Dégradé sans nom 6" x1="159.6" y1="663.7" x2="192.4" y2="740.2" gradientTransform="translate(2 -702)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="Dégradé_sans_nom_6-2" data-name="Dégradé sans nom 6" x1="96" y1="893.8" x2="103.6" y2="908.4" xlink:href="#Dégradé_sans_nom_6"/>
+    <linearGradient id="Dégradé_sans_nom_6-3" data-name="Dégradé sans nom 6" x1="57.6" y1="839.9" x2="69.6" y2="863.8" xlink:href="#Dégradé_sans_nom_6"/>
+    <linearGradient id="Dégradé_sans_nom_6-4" data-name="Dégradé sans nom 6" x1="203.3" y1="839.9" x2="215.2" y2="863.7" xlink:href="#Dégradé_sans_nom_6"/>
+    <linearGradient id="Dégradé_sans_nom_6-5" data-name="Dégradé sans nom 6" x1="389.5" y1="808.2" x2="369.3" y2="854.2" gradientTransform="translate(0 -696)" xlink:href="#Dégradé_sans_nom_6"/>
+  </defs>
+  <!-- Generator: Adobe Illustrator 28.7.1, SVG Export Plug-In . SVG Version: 1.2.0 Build 142)  -->
+  <g>
+    <g id="Calque_1">
+      <g>
+        <rect class="cls-1" x="0" width="424.2" height="346.5"/>
+        <rect class="cls-8" x="8.4" y="8.5" width="407.1" height="329.3"/>
+        <polygon class="cls-9" points="424 0 0 0 0 227.4 105.7 141.5 177.9 212.2 250.6 141.5 322.5 212.2 424 123.9 424 0"/>
+        <rect class="cls-7" x="8.4" y="8.5" width="407.1" height="141.5"/>
+        <rect class="cls-2" x="94.1" y="195.3" width="23.2" height="22.2"/>
+        <rect class="cls-6" x="95.8" y="197.3" width="19.8" height="18.8"/>
+        <path class="cls-2" d="M322.8,188.6c-18.6-22-55.5-65.4-55.5-65.4-4.1-4.8-10.1-7.7-16.4-7.7s-12.3,2.7-16.4,7.5c0,0-37.4,43.5-56.3,65.4-18.6-22-55.5-65.4-55.5-65.4-4.1-4.8-10.1-7.7-16.4-7.7s-12.3,2.7-16.4,7.5L0,227.7h34.3c7,0,16.7-4.3,21.2-9.9l50.7-59.4c18.6,22,55.5,65.4,55.5,65.4,4.1,4.8,10.1,7.7,16.4,7.7s12.3-2.9,16.4-7.5c0,0,37.4-43.5,56.3-65.7,18.6,22,55.5,65.4,55.5,65.4,4.1,4.8,10.1,7.7,16.4,7.7s12.3-2.9,16.4-7.5c0,0,66.2-78,85-100.2h-32.1c-7,0-16.7,4.3-21.5,9.7l-47.8,55Z"/>
+        <path class="cls-4" d="M166.3,184c-15.7-18.6-46.8-55.3-46.8-55.3-3.4-4.1-8.5-6.5-13.8-6.5s-10.4,2.4-14,6.5L15.7,217.1h25.8l59.4-69.3c3.6-4.1,8.5-6.3,14-6.3s10.4,2.4,13.8,6.5l37.7,36Z"/>
+        <path class="cls-5" d="M311.9,184c-15.7-18.6-46.8-55.3-46.8-55.3-3.4-4.1-8.5-6.5-13.8-6.5s-10.4,2.4-14,6.5l-76.1,88.4h25.8l59.4-69.3c3.4-4.1,8.5-6.3,14-6.3s10.4,2.4,13.8,6.5l37.7,36Z"/>
+        <path class="cls-3" d="M334.6,200.9s9.9,7,17.6-1c0,0,46.6-55,59.9-70.5h-22.7c-5.1,0-11.8,3.1-15,6.8l-49.5,54.3,9.7,10.4Z"/>
+      </g>
+    </g>
+  </g>
+</svg>
