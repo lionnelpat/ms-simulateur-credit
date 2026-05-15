@@ -1,0 +1,322 @@
+package bank.cbao.ms_simulateur_credit.service.impl;
+
+import bank.cbao.ms_simulateur_credit.config.SimulateurProperties.ProduitConfig;
+import bank.cbao.ms_simulateur_credit.domain.entity.SimSimulation;
+import bank.cbao.ms_simulateur_credit.dto.request.ProspectRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.request.SimulationRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.request.SoumissionRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.SimulationResultDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.SoumissionResponseDTO;
+import bank.cbao.ms_simulateur_credit.exception.ParametrageIndisponibleException;
+import bank.cbao.ms_simulateur_credit.exception.ValidationMetierException;
+import bank.cbao.ms_simulateur_credit.mapper.ProspectMapper;
+import bank.cbao.ms_simulateur_credit.mapper.SimulationMapper;
+import bank.cbao.ms_simulateur_credit.repository.SimSimulationRepository;
+import bank.cbao.ms_simulateur_credit.service.CalculMoteurService;
+import bank.cbao.ms_simulateur_credit.service.ParametrageService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.util.Collections;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+/**
+ * Tests unitaires du service d'orchestration.
+ * Toutes les dépendances sont mockées — on teste uniquement la logique d'orchestration
+ * et les règles de validation métier.
+ */
+@ExtendWith(MockitoExtension.class)
+@DisplayName("SimulateurService — Tests unitaires")
+class SimulateurServiceImplTest {
+
+    @Mock private ParametrageService parametrageService;
+    @Mock private CalculMoteurService calculMoteurService;
+    @Mock private SimSimulationRepository simulationRepository;
+    @Mock private SimulationMapper simulationMapper;
+    @Mock private ProspectMapper prospectMapper;
+
+    @InjectMocks
+    private SimulateurServiceImpl simulateurService;
+
+    private ProduitConfig configSN;
+    private SimulationRequestDTO requestValide;
+    private SimulationResultDTO resultatMock;
+
+    @BeforeEach
+    void setUp() {
+        configSN = buildConfig();
+        requestValide = buildRequestValide();
+        resultatMock  = buildResultatMock();
+    }
+
+    // =========================================================
+    // Tests calculer()
+    // =========================================================
+
+    @Nested
+    @DisplayName("calculer()")
+    class CalculerTests {
+
+        @Test
+        @DisplayName("Doit retourner un résultat quand les paramètres sont valides")
+        void devraitCalculerAvecParametresValides() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+            when(calculMoteurService.calculer(any(), anyInt(), any(), any(), any()))
+                    .thenReturn(resultatMock);
+
+            // When
+            SimulationResultDTO result = simulateurService.calculer(requestValide);
+
+            // Then
+            assertThat(result).isNotNull();
+            assertThat(result.montantEcheance()).isEqualByComparingTo("91245.67");
+            verify(calculMoteurService, times(1))
+                    .calculer(any(), anyInt(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Doit lever ParametrageIndisponibleException si produit introuvable")
+        void devraitLeverExceptionSiProduitIntrouvable() {
+            // Given
+            when(parametrageService.getParametresProduit(any(), any()))
+                    .thenThrow(new ParametrageIndisponibleException("SN", "CRED_INEXISTANT"));
+
+            SimulationRequestDTO requestInconnue = SimulationRequestDTO.builder()
+                    .codePays("SN").produitCode("CRED_INEXISTANT")
+                    .montant(new BigDecimal("2000000")).dureeMois(24)
+                    .taux(new BigDecimal("8.0")).salaire(new BigDecimal("350000"))
+                    .build();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.calculer(requestInconnue))
+                    .isInstanceOf(ParametrageIndisponibleException.class);
+
+            verify(calculMoteurService, never()).calculer(any(), anyInt(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Doit lever ValidationMetierException si montant trop faible")
+        void devraitLeverExceptionSiMontantTropFaible() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+
+            SimulationRequestDTO requestMontantFaible = SimulationRequestDTO.builder()
+                    .codePays("SN").produitCode("CRED_CONSO_SN")
+                    .montant(new BigDecimal("50000")) // < montant_min = 100 000
+                    .dureeMois(24).taux(new BigDecimal("8.0"))
+                    .salaire(new BigDecimal("350000"))
+                    .build();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.calculer(requestMontantFaible))
+                    .isInstanceOf(ValidationMetierException.class)
+                    .satisfies(ex -> {
+                        ValidationMetierException vex = (ValidationMetierException) ex;
+                        assertThat(vex.getErreurs()).hasSize(1);
+                        assertThat(vex.getErreurs().get(0).champ()).isEqualTo("montant");
+                    });
+        }
+
+        @Test
+        @DisplayName("Doit lever ValidationMetierException si montant trop élevé")
+        void devraitLeverExceptionSiMontantTropEleve() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+
+            SimulationRequestDTO request = SimulationRequestDTO.builder()
+                    .codePays("SN").produitCode("CRED_CONSO_SN")
+                    .montant(new BigDecimal("100000000")) // > montant_max = 50 000 000
+                    .dureeMois(24).taux(new BigDecimal("8.0"))
+                    .salaire(new BigDecimal("350000"))
+                    .build();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.calculer(request))
+                    .isInstanceOf(ValidationMetierException.class)
+                    .satisfies(ex -> {
+                        ValidationMetierException vex = (ValidationMetierException) ex;
+                        assertThat(vex.getErreurs().get(0).champ()).isEqualTo("montant");
+                    });
+        }
+
+        @Test
+        @DisplayName("Doit lever ValidationMetierException si durée hors bornes")
+        void devraitLeverExceptionSiDureeHorsBornes() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+
+            SimulationRequestDTO request = SimulationRequestDTO.builder()
+                    .codePays("SN").produitCode("CRED_CONSO_SN")
+                    .montant(new BigDecimal("2000000"))
+                    .dureeMois(120) // > duree_max = 84
+                    .taux(new BigDecimal("8.0"))
+                    .salaire(new BigDecimal("350000"))
+                    .build();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.calculer(request))
+                    .isInstanceOf(ValidationMetierException.class)
+                    .satisfies(ex -> {
+                        ValidationMetierException vex = (ValidationMetierException) ex;
+                        assertThat(vex.getErreurs().get(0).champ()).isEqualTo("duree_mois");
+                    });
+        }
+
+        @Test
+        @DisplayName("Doit collecter toutes les erreurs de validation (fail-all)")
+        void devraitCollecterToutesLesErreurs() {
+            // Given : montant ET durée invalides
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+
+            SimulationRequestDTO request = SimulationRequestDTO.builder()
+                    .codePays("SN").produitCode("CRED_CONSO_SN")
+                    .montant(new BigDecimal("10000"))  // trop faible
+                    .dureeMois(120)                    // trop long
+                    .taux(new BigDecimal("8.0"))
+                    .salaire(new BigDecimal("350000"))
+                    .build();
+
+            // When & Then : 2 erreurs attendues (montant + duree_mois)
+            assertThatThrownBy(() -> simulateurService.calculer(request))
+                    .isInstanceOf(ValidationMetierException.class)
+                    .satisfies(ex -> {
+                        ValidationMetierException vex = (ValidationMetierException) ex;
+                        assertThat(vex.getErreurs()).hasSizeGreaterThanOrEqualTo(2);
+                    });
+        }
+    }
+
+    // =========================================================
+    // Tests soumettre()
+    // =========================================================
+
+    @Nested
+    @DisplayName("soumettre()")
+    class SoumettreTests {
+
+        @Test
+        @DisplayName("Doit persister simulation + prospect et retourner l'ID")
+        void devraitPersisterEtRetournerId() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+            when(calculMoteurService.calculer(any(), anyInt(), any(), any(), any()))
+                    .thenReturn(resultatMock);
+
+            SimSimulation simulationSaved = new SimSimulation();
+            simulationSaved.setId(1042L);
+            when(simulationMapper.toEntity(any(), any(), any())).thenReturn(simulationSaved);
+            when(prospectMapper.toEntity(any(), any())).thenReturn(null);
+            when(simulationRepository.save(any())).thenReturn(simulationSaved);
+
+            SoumissionRequestDTO soumission = buildSoumissionRequest();
+
+            // When
+            SoumissionResponseDTO response = simulateurService.soumettre(soumission);
+
+            // Then
+            assertThat(response.simulationId()).isEqualTo(1042L);
+            assertThat(response.message()).isNotBlank();
+            verify(simulationRepository, times(1)).save(any());
+        }
+
+        @Test
+        @DisplayName("Doit rejeter la soumission si les paramètres de simulation sont invalides")
+        void devraitRejeterSoumissionSiSimulationInvalide() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+
+            SoumissionRequestDTO soumission = SoumissionRequestDTO.builder()
+                    .simulation(SimulationRequestDTO.builder()
+                            .codePays("SN").produitCode("CRED_CONSO_SN")
+                            .montant(new BigDecimal("10000")) // invalide
+                            .dureeMois(24).taux(new BigDecimal("8.0"))
+                            .salaire(new BigDecimal("350000"))
+                            .build())
+                    .prospect(buildProspect())
+                    .build();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.soumettre(soumission))
+                    .isInstanceOf(ValidationMetierException.class);
+
+            verify(simulationRepository, never()).save(any());
+        }
+    }
+
+    // =========================================================
+    // Builders utilitaires
+    // =========================================================
+
+    private ProduitConfig buildConfig() {
+        ProduitConfig config = new ProduitConfig();
+        config.setCodePays("SN");
+        config.setProduitCode("CRED_CONSO_SN");
+        config.setProduitNom("Crédit Consommation Sénégal");
+        config.setMethodeCalcul("AMORTISSEMENT_CONSTANT");
+        config.setMontantMin(new BigDecimal("100000"));
+        config.setMontantMax(new BigDecimal("50000000"));
+        config.setDureeMinMois(6);
+        config.setDureeMaxMois(84);
+        config.setTauxNominalMin(new BigDecimal("6.5"));
+        config.setTauxNominalMax(new BigDecimal("10.0"));
+        config.setCoefficientTaxe(new BigDecimal("1.17"));
+        config.setTauxEndettementMax(new BigDecimal("33.0"));
+        config.setTauxUsureApplique(new BigDecimal("15.0"));
+        return config;
+    }
+
+    private SimulationRequestDTO buildRequestValide() {
+        return SimulationRequestDTO.builder()
+                .codePays("SN").produitCode("CRED_CONSO_SN")
+                .montant(new BigDecimal("2000000")).dureeMois(24)
+                .taux(new BigDecimal("8.0")).salaire(new BigDecimal("350000"))
+                .build();
+    }
+
+    private SimulationResultDTO buildResultatMock() {
+        return SimulationResultDTO.builder()
+                .montantEcheance(new BigDecimal("91245.67"))
+                .montantTotalCredit(new BigDecimal("2189896.08"))
+                .montantTotalInterets(new BigDecimal("189896.08"))
+                .tauxEffectif(new BigDecimal("9.17"))
+                .tauxEndettement(new BigDecimal("26.07"))
+                .alerteEndettement(false)
+                .tableauAmortissement(Collections.emptyList())
+                .build();
+    }
+
+    private SoumissionRequestDTO buildSoumissionRequest() {
+        return SoumissionRequestDTO.builder()
+                .simulation(requestValide)
+                .prospect(buildProspect())
+                .build();
+    }
+
+    private ProspectRequestDTO buildProspect() {
+        return ProspectRequestDTO.builder()
+                .nom("Diallo").prenom("Mamadou")
+                .telephone("+221771234567")
+                .email("m.diallo@email.com")
+                .zoneCode("SN_DAKAR_PLATEAU")
+                .build();
+    }
+}

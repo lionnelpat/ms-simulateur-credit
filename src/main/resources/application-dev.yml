@@ -1,0 +1,56 @@
+spring:
+  # ===== BASE DE DONNÉES =====
+  # En Docker, on utilise le nom du service docker-compose (pas localhost)
+  datasource:
+    url: jdbc:postgresql://postgres:5432/digicred_sim
+    username: ${DB_USER:digicred}
+    password: ${DB_PASSWORD:digicred_secret}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  liquibase:
+    enabled: true
+
+  # ===== REDIS =====
+  # "redis" = nom du service dans docker-compose (pas localhost)
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:digicred_redis_secret}
+      timeout: 2000ms
+
+  # ===== SECURITY =====
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/cbao-sn}
+
+  # ===== CONSUL =====
+  cloud:
+    consul:
+      enabled: false
+      discovery:
+        enabled: false
+      config:
+        enabled: false
+
+server:
+  port: 8081
+
+logging:
+  level:
+    bank.cbao: INFO
+    org.springframework.web: WARN
+    org.hibernate.SQL: WARN

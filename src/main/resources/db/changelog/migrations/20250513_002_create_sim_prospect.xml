@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+
+    <changeSet id="20250513_002" author="digicred">
+        <comment>Création de la table sim_prospect</comment>
+
+        <createTable tableName="sim_prospect">
+
+            <!-- Clé primaire -->
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" primaryKeyName="pk_sim_prospect" nullable="false"/>
+            </column>
+
+            <!-- Clé étrangère vers sim_simulation (relation 1-1) -->
+            <column name="simulation_id" type="BIGINT">
+                <constraints nullable="false" unique="true"
+                             uniqueConstraintName="uq_prospect_simulation"
+                             foreignKeyName="fk_prospect_simulation"
+                             references="sim_simulation(id)"/>
+            </column>
+
+            <!-- Données personnelles du prospect -->
+            <column name="nom" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="prenom" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="telephone" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="email" type="VARCHAR(150)">
+                <constraints nullable="false"/>
+            </column>
+
+            <!-- Zone géographique -->
+            <column name="zone_code" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- Dénormalisé pour stabilité historique -->
+            <column name="zone_libelle" type="VARCHAR(150)"/>
+
+            <!-- Métadonnées -->
+            <column name="date_contact" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+
+        </createTable>
+
+        <!-- Contraintes CHECK -->
+        <sql>
+            ALTER TABLE sim_prospect
+                ADD CONSTRAINT chk_prospect_tel
+                    CHECK (LENGTH(telephone) >= 8);
+
+            ALTER TABLE sim_prospect
+                ADD CONSTRAINT chk_prospect_email
+                    CHECK (email LIKE '%@%');
+        </sql>
+
+        <!-- Index pour recherches et analyses back-office -->
+        <createIndex tableName="sim_prospect" indexName="idx_prospect_simulation">
+            <column name="simulation_id"/>
+        </createIndex>
+
+        <createIndex tableName="sim_prospect" indexName="idx_prospect_email">
+            <column name="email"/>
+        </createIndex>
+
+        <createIndex tableName="sim_prospect" indexName="idx_prospect_tel">
+            <column name="telephone"/>
+        </createIndex>
+
+        <createIndex tableName="sim_prospect" indexName="idx_prospect_zone">
+            <column name="zone_code"/>
+        </createIndex>
+
+        <rollback>
+            <dropTable tableName="sim_prospect"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

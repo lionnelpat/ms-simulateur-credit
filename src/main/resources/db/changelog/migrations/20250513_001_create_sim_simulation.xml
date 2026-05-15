@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+
+    <changeSet id="20250513_001" author="digicred">
+        <comment>Création de la table sim_simulation</comment>
+
+        <createTable tableName="sim_simulation">
+
+            <!-- Clé primaire -->
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" primaryKeyName="pk_sim_simulation" nullable="false"/>
+            </column>
+
+            <!-- Isolation multi-pays -->
+            <column name="code_pays" type="VARCHAR(2)">
+                <constraints nullable="false"/>
+            </column>
+
+            <!-- Données produit dénormalisées -->
+            <column name="produit_code" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="produit_nom" type="VARCHAR(150)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="methode_calcul" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+
+            <!-- Paramètres saisis par le prospect -->
+            <column name="montant" type="NUMERIC(15,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="duree_mois" type="INTEGER">
+                <constraints nullable="false"/>
+            </column>
+            <column name="taux_saisi" type="NUMERIC(6,3)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="salaire" type="NUMERIC(15,2)">
+                <constraints nullable="false"/>
+            </column>
+
+            <!-- Résultats calculés -->
+            <column name="taux_effectif" type="NUMERIC(6,3)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="coefficient_taxe" type="NUMERIC(6,3)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="montant_echeance" type="NUMERIC(15,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="montant_total_credit" type="NUMERIC(15,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="montant_total_interets" type="NUMERIC(15,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="taux_endettement" type="NUMERIC(5,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="alerte_endettement" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+
+            <!-- Métadonnées -->
+            <column name="statut" type="VARCHAR(20)" defaultValue="SOUMISE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="canal" type="VARCHAR(30)" defaultValue="WEB">
+                <constraints nullable="false"/>
+            </column>
+            <column name="date_simulation" type="TIMESTAMP" defaultValueComputed="NOW()">
+                <constraints nullable="false"/>
+            </column>
+
+        </createTable>
+
+        <!-- Contraintes CHECK -->
+        <sql>
+            ALTER TABLE sim_simulation
+                ADD CONSTRAINT chk_sim_statut
+                    CHECK (statut IN ('SOUMISE','EN_COURS','TRAITEE','ANNULEE'));
+
+            ALTER TABLE sim_simulation
+                ADD CONSTRAINT chk_sim_canal
+                    CHECK (canal IN ('WEB','MOBILE','AGENCE','PARTENAIRE'));
+
+            ALTER TABLE sim_simulation
+                ADD CONSTRAINT chk_sim_montant
+                    CHECK (montant > 0);
+
+            ALTER TABLE sim_simulation
+                ADD CONSTRAINT chk_sim_duree
+                    CHECK (duree_mois > 0);
+
+            ALTER TABLE sim_simulation
+                ADD CONSTRAINT chk_sim_taux
+                    CHECK (taux_saisi > 0 AND taux_effectif > 0);
+
+            ALTER TABLE sim_simulation
+                ADD CONSTRAINT chk_sim_salaire
+                    CHECK (salaire > 0);
+        </sql>
+
+        <!-- Index pour les requêtes back-office -->
+        <createIndex tableName="sim_simulation" indexName="idx_sim_pays_statut">
+            <column name="code_pays"/>
+            <column name="statut"/>
+        </createIndex>
+
+        <createIndex tableName="sim_simulation" indexName="idx_sim_produit">
+            <column name="code_pays"/>
+            <column name="produit_code"/>
+        </createIndex>
+
+        <createIndex tableName="sim_simulation" indexName="idx_sim_date">
+            <column name="code_pays"/>
+            <column name="date_simulation" descending="true"/>
+        </createIndex>
+
+        <createIndex tableName="sim_simulation" indexName="idx_sim_alerte">
+            <column name="code_pays"/>
+            <column name="alerte_endettement"/>
+        </createIndex>
+
+        <rollback>
+            <dropTable tableName="sim_simulation"/>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,78 @@
+package bank.cbao.ms_simulateur_credit.controller;
+
+import bank.cbao.ms_simulateur_credit.dto.request.SimulationRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.request.SoumissionRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.SimulationResultDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.SoumissionResponseDTO;
+import bank.cbao.ms_simulateur_credit.service.SimulateurService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * Controller REST du simulateur de crédit.
+ * <p>
+ * Endpoints publics (non authentifiés) — accessibles par tout prospect.
+ * La sécurité est configurée dans SecurityConfig pour permettre l'accès
+ * sans token Keycloak sur ces routes.
+ * </p>
+ * <p>
+ * Responsabilité unique : recevoir, valider structurellement (@Valid)
+ * et déléguer à SimulateurService. Aucune logique métier ici.
+ * </p>
+ */
+@Slf4j
+@RestController
+@RequestMapping("/api/v1/simulations")
+@RequiredArgsConstructor
+public class SimulateurController {
+
+    private final SimulateurService simulateurService;
+
+    /**
+     * Calcule une simulation de crédit sans persistance.
+     * <p>
+     * Le résultat est retourné immédiatement avec le tableau d'amortissement complet.
+     * Aucune donnée n'est sauvegardée en base à cette étape.
+     * </p>
+     *
+     * @param request paramètres de simulation (montant, durée, taux, salaire)
+     * @return résultat calculé avec tableau d'amortissement
+     */
+    @PostMapping("/calculer")
+    public ResponseEntity<SimulationResultDTO> calculer(
+            @Valid @RequestBody SimulationRequestDTO request) {
+
+        log.debug("POST /calculer — pays={}, produit={}",
+                request.codePays(), request.produitCode());
+
+        SimulationResultDTO result = simulateurService.calculer(request);
+        return ResponseEntity.ok(result);
+    }
+
+    /**
+     * Soumet une simulation avec les coordonnées du prospect.
+     * <p>
+     * Le calcul est rejoué côté serveur à partir des inputs.
+     * La simulation et le prospect sont persistés en une seule transaction.
+     * </p>
+     *
+     * @param request simulation + données prospect (nom, prénom, téléphone, email, zone)
+     * @return identifiant de simulation et message de confirmation
+     */
+    @PostMapping("/soumettre")
+    public ResponseEntity<SoumissionResponseDTO> soumettre(
+            @Valid @RequestBody SoumissionRequestDTO request) {
+
+        log.debug("POST /soumettre — pays={}, produit={}, email={}",
+                request.simulation().codePays(),
+                request.simulation().produitCode(),
+                request.prospect().email());
+
+        SoumissionResponseDTO response = simulateurService.soumettre(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+}
