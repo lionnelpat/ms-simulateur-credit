@@ -1,3 +1,162 @@
 spring:
   application:
     name: ms-simulateur-credit
+
+  # ===== JACKSON =====
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: non_null
+
+  # ===== BASE DE DONNÉES =====
+  datasource:
+    url: jdbc:postgresql://postgres:5432/digicred_sim
+    username: digicred
+    password: digicred_secret
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-timeout: 20000
+      maximum-pool-size: 10
+      minimum-idle: 2
+      pool-name: SimulateurHikariPool
+
+  # ===== JPA =====
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        default_schema: public
+
+  # ===== LIQUIBASE =====
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    enabled: true
+    default-schema: public
+
+  # ===== REDIS =====
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: digicred_redis_secret
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 4
+          min-idle: 1
+
+  # ===== SECURITY (désactivé en local — endpoints publics) =====
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/cbao-sn
+
+  # ===== CONSUL (désactivé en local par défaut) =====
+  cloud:
+    consul:
+      enabled: false
+      host: localhost
+      port: 8500
+      discovery:
+        enabled: false
+        instance-id: ${spring.application.name}:${server.port}
+      config:
+        enabled: false
+
+# ===== SERVEUR =====
+server:
+  port: 8081
+  servlet:
+    context-path: /
+
+# ===== ACTUATOR =====
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# ===== LOGGING =====
+logging:
+  level:
+    bank.cbao: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# ===== PARAMÉTRAGE SIMULATEUR =====
+# Source de vérité pour l'itération 1 (sera remplacé par Redis en itération 2)
+simulateur:
+  produits:
+    - code-pays: SN
+      produit-code: CRED_CONSO_SN
+      produit-nom: Crédit Consommation Sénégal
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 50000000
+      duree-min-mois: 6
+      duree-max-mois: 84
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.17
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    - code-pays: BJ
+      produit-code: CRED_CONSO_BJ
+      produit-nom: Crédit Consommation Bénin
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    - code-pays: BF
+      produit-code: CRED_CONSO_BF
+      produit-nom: Crédit Consommation Burkina Faso
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    - code-pays: NE
+      produit-code: CRED_CONSO_NE
+      produit-nom: Crédit Consommation Niger
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
