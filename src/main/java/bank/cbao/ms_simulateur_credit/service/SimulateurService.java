@@ -40,4 +40,12 @@ public interface SimulateurService {
      * @return identifiant de simulation et message de confirmation
      */
     SoumissionResponseDTO soumettre(SoumissionRequestDTO request);
+
+    /**
+     * Calcule une simulation et génère le récapitulatif PDF téléchargeable.
+     *
+     * @param request paramètres de simulation saisis par le prospect
+     * @return tableau d'octets du document PDF généré
+     */
+    byte[] genererPdfSimulation(SimulationRequestDTO request);
 }

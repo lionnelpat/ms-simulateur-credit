@@ -90,18 +90,22 @@ public class CalculMoteurServiceImpl implements CalculMoteurService {
         BigDecimal montantTotalInterets = arrondirFCFA(
                 montantTotalCredit.subtract(capital));
 
-        // ── 5. Taux d'endettement (décimal — 2 chiffres après virgule) ──
-        BigDecimal tauxEndettement = echeance
-                .divide(salaire, MC)
-                .multiply(CENT)
-                .setScale(SCALE_ENDETTEMENT, RoundingMode.HALF_UP);
+        // ── 5. Taux d'endettement (optionnel — uniquement si salaire fourni) ──
+        BigDecimal tauxEndettement = null;
+        Boolean alerteEndettement = null;
 
-        boolean alerteEndettement = tauxEndettement
-                .compareTo(config.getTauxEndettementMax()) > 0;
+        if (salaire != null) {
+            tauxEndettement = echeance
+                    .divide(salaire, MC)
+                    .multiply(CENT)
+                    .setScale(SCALE_ENDETTEMENT, RoundingMode.HALF_UP);
 
-        if (alerteEndettement) {
-            log.warn("Alerte endettement : taux={}% > seuil={}%",
-                    tauxEndettement, config.getTauxEndettementMax());
+            alerteEndettement = tauxEndettement.compareTo(config.getTauxEndettementMax()) > 0;
+
+            if (Boolean.TRUE.equals(alerteEndettement)) {
+                log.warn("Alerte endettement : taux={}% > seuil={}%",
+                        tauxEndettement, config.getTauxEndettementMax());
+            }
         }
 
         // ── 6. Tableau d'amortissement ──

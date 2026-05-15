@@ -96,6 +96,14 @@
 			<optional>true</optional>
 		</dependency>
 
+		<!-- ===== PDF ===== -->
+		<!-- OpenPDF — fork open-source d'iText 2, licence LGPL/MPL -->
+		<dependency>
+			<groupId>com.github.librepdf</groupId>
+			<artifactId>openpdf</artifactId>
+			<version>1.4.2</version>
+		</dependency>
+
 		<!-- ===== TEST ===== -->
 		<!--
             spring-boot-starter-test inclut :

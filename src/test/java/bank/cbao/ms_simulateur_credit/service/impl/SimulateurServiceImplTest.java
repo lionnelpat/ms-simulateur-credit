@@ -14,6 +14,7 @@ import bank.cbao.ms_simulateur_credit.mapper.SimulationMapper;
 import bank.cbao.ms_simulateur_credit.repository.SimSimulationRepository;
 import bank.cbao.ms_simulateur_credit.service.CalculMoteurService;
 import bank.cbao.ms_simulateur_credit.service.ParametrageService;
+import bank.cbao.ms_simulateur_credit.service.PdfService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -45,6 +46,7 @@ class SimulateurServiceImplTest {
     @Mock private SimSimulationRepository simulationRepository;
     @Mock private SimulationMapper simulationMapper;
     @Mock private ProspectMapper prospectMapper;
+    @Mock private PdfService pdfService;
 
     @InjectMocks
     private SimulateurServiceImpl simulateurService;
