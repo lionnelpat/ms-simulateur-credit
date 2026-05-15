@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+
+    <!--
+        Master changelog — DigiCred / ms-simulateur-credit
+        Les migrations sont incluses dans l'ordre chronologique.
+        Convention de nommage : YYYYMMDD_NNN_description.xml
+    -->
+
+    <include file="db/changelog/migrations/20250513_001_create_sim_simulation.xml"/>
+    <include file="db/changelog/migrations/20250513_002_create_sim_prospect.xml"/>
+
+</databaseChangeLog>

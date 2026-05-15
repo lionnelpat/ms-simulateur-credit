@@ -1,0 +1,43 @@
+package bank.cbao.ms_simulateur_credit.service;
+
+
+import bank.cbao.ms_simulateur_credit.dto.request.SimulationRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.request.SoumissionRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.SimulationResultDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.SoumissionResponseDTO;
+
+/**
+ * Contrat du service principal de simulation.
+ * Orchestre la validation métier, le calcul et la persistance.
+ */
+public interface SimulateurService {
+
+    /**
+     * Calcule une simulation sans persistance.
+     * <p>
+     * Flux :
+     * 1. Récupération des paramètres produit
+     * 2. Validation métier (bornes, taux d'usure)
+     * 3. Calcul (délégué à CalculMoteurService)
+     * 4. Retour du résultat
+     * </p>
+     *
+     * @param request paramètres de simulation saisis par le prospect
+     * @return résultat calculé avec tableau d'amortissement
+     */
+    SimulationResultDTO calculer(SimulationRequestDTO request);
+
+    /**
+     * Soumet une simulation et persiste la demande du prospect.
+     * <p>
+     * Flux :
+     * 1. Recalcul côté serveur (ne jamais faire confiance au client)
+     * 2. Persistance atomique SIM_SIMULATION + SIM_PROSPECT
+     * 3. Retour de l'identifiant de simulation
+     * </p>
+     *
+     * @param request simulation + coordonnées prospect
+     * @return identifiant de simulation et message de confirmation
+     */
+    SoumissionResponseDTO soumettre(SoumissionRequestDTO request);
+}
