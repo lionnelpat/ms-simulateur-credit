@@ -84,7 +84,7 @@ services:
     ports:
       - "8081:8081"
     environment:
-      SPRING_PROFILES_ACTIVE: docker
+      SPRING_PROFILES_ACTIVE: dev
       DB_USER: digicred
       DB_PASSWORD: digicred_secret
       REDIS_PASSWORD: digicred_redis_secret

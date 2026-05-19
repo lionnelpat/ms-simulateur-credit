@@ -1,32 +1,6 @@
 spring:
-  datasource:
-    url: jdbc:postgresql://${DB_HOST:staging-db}:${DB_PORT:5432}/${DB_NAME:digicred_sim}
-    username: ${DB_USER:digicred}
-    password: ${DB_PASSWORD}
-    hikari:
-      maximum-pool-size: 20
-      minimum-idle: 5
-
-  jpa:
-    show-sql: false
-    hibernate:
-      ddl-auto: validate
-
-  liquibase:
-    enabled: true
-
-  data:
-    redis:
-      host: ${REDIS_HOST:staging-redis}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD}
-
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI}
-
+  config:
+    import: "consul:"
   cloud:
     consul:
       enabled: true
@@ -34,19 +8,31 @@ spring:
       port: ${CONSUL_PORT:8500}
       discovery:
         enabled: true
+        instance-id: ${spring.application.name}:${server.port:8081}
+        health-check-path: /actuator/health
+        health-check-interval: 15s
+        prefer-ip-address: true
       config:
         enabled: true
+        format: YAML
+        prefix: config
+        default-context: ms-simulateur-credit
+        data-key: data
+        profile-separator: ","
+        watch:
+          enabled: true
+          delay: 5000
 
+# ===== SERVEUR =====
 server:
   port: ${SERVER_PORT:8081}
 
+# ===== ACTUATOR =====
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
   endpoint:
     health:
       show-details: always
-
-logging:
-  level:
-    bank.cbao: INFO
-    org.springframework.web: WARN
-    org.hibernate.SQL: WARN

@@ -1,42 +1,10 @@
 spring:
-  datasource:
-    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
-    username: ${DB_USER}
-    password: ${DB_PASSWORD}
-    hikari:
-      maximum-pool-size: 30
-      minimum-idle: 10
-      connection-timeout: 30000
-
-  jpa:
-    show-sql: false
-    hibernate:
-      ddl-auto: validate
-    properties:
-      hibernate:
-        format_sql: false
-
-  liquibase:
-    enabled: true
-
-  data:
-    redis:
-      host: ${REDIS_HOST}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD}
-      timeout: 3000ms
-      lettuce:
-        pool:
-          max-active: 16
-          max-idle: 8
-          min-idle: 4
-
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI}
-
+  # ===== CONSUL =====
+  # DB, Redis, sécurité et config métier chargés depuis le KV Consul.
+  # Les valeurs sensibles (mots de passe) restent dans les env vars
+  # et sont résolues via ${VAR} dans les valeurs Consul.
+  config:
+    import: "consul:"
   cloud:
     consul:
       enabled: true
@@ -44,12 +12,26 @@ spring:
       port: ${CONSUL_PORT:8500}
       discovery:
         enabled: true
+        instance-id: ${spring.application.name}:${server.port:8081}
+        health-check-path: /actuator/health
+        health-check-interval: 15s
+        prefer-ip-address: true
       config:
         enabled: true
+        format: YAML
+        prefix: config
+        default-context: ms-simulateur-credit
+        data-key: data
+        profile-separator: ","
+        watch:
+          enabled: true
+          delay: 5000
 
+# ===== SERVEUR =====
 server:
   port: ${SERVER_PORT:8081}
 
+# ===== ACTUATOR =====
 management:
   endpoints:
     web:
@@ -58,11 +40,3 @@ management:
   endpoint:
     health:
       show-details: never
-
-logging:
-  level:
-    bank.cbao: WARN
-    org.springframework.web: WARN
-    org.hibernate.SQL: OFF
-  file:
-    name: /var/log/digicred/ms-simulateur-credit.log

@@ -30,7 +30,7 @@ RED    := \033[31m
         infra-up infra-down infra-stop infra-restart infra-status infra-logs \
         build run run-staging dev test clean logs \
         docker-build docker-up docker-down docker-logs docker-rebuild \
-        db-logs redis-logs check-java
+        db-logs redis-logs consul-logs consul-push consul-ui check-java
 
 # ── Vérification Java 21 ───────────────────────────────────────
 JAVA_VERSION := $(shell java -version 2>&1 | awk -F[\"\.] '/version/ {print $$2}')
@@ -72,7 +72,7 @@ help:
 	@echo "$(BOLD)$(CYAN)╚══════════════════════════════════════════════════╝$(RESET)"
 	@echo ""
 	@echo "$(BOLD)Infrastructure Docker (infra seule) :$(RESET)"
-	@echo "  $(GREEN)make infra-up$(RESET)        Démarre PostgreSQL 16 + Redis + Adminer"
+	@echo "  $(GREEN)make infra-up$(RESET)        Démarre PostgreSQL 16 + Redis + Consul + Adminer"
 	@echo "  $(GREEN)make infra-down$(RESET)      Arrête et supprime les conteneurs + volumes"
 	@echo "  $(GREEN)make infra-stop$(RESET)      Arrête les conteneurs (sans supprimer)"
 	@echo "  $(GREEN)make infra-restart$(RESET)   Redémarre les conteneurs"
@@ -80,6 +80,9 @@ help:
 	@echo "  $(GREEN)make infra-logs$(RESET)      Logs de toute l'infrastructure"
 	@echo "  $(GREEN)make db-logs$(RESET)         Logs PostgreSQL uniquement"
 	@echo "  $(GREEN)make redis-logs$(RESET)      Logs Redis uniquement"
+	@echo "  $(GREEN)make consul-logs$(RESET)     Logs Consul uniquement"
+	@echo "  $(GREEN)make consul-push$(RESET)     Pousse consul/ms-simulateur-credit.yml dans le KV"
+	@echo "  $(GREEN)make consul-ui$(RESET)       Ouvre l'UI Consul dans le navigateur"
 	@echo ""
 	@echo "$(BOLD)Docker complet (infra + microservice) :$(RESET)"
 	@echo "  $(GREEN)make docker-build$(RESET)    Build l'image Docker du microservice"
@@ -101,8 +104,9 @@ help:
 	@echo ""
 	@echo "$(BOLD)URLs utiles (après démarrage) :$(RESET)"
 	@echo "  API           → http://localhost:8081/api/v1/simulations"
-	@echo "  Adminer       → http://localhost:8090"
 	@echo "  Actuator      → http://localhost:8081/actuator/health"
+	@echo "  Adminer       → http://localhost:8090"
+	@echo "  Consul UI     → http://localhost:8500/ui"
 	@echo ""
 
 # ==============================================================
@@ -154,6 +158,35 @@ db-logs:
 ## Logs Redis uniquement
 redis-logs:
 	@$(DOCKER_COMPOSE) logs -f redis
+
+## Logs Consul uniquement
+consul-logs:
+	@$(DOCKER_COMPOSE) logs -f consul
+
+## Pousse (ou écrase) toutes les clés Consul depuis consul/
+## Utile après modification des fichiers de config Consul
+consul-push:
+	@echo "$(CYAN)▶ Push de la configuration dans Consul...$(RESET)"
+	@curl -sf -X PUT \
+		--data-binary @consul/ms-simulateur-credit.yml \
+		http://localhost:8500/v1/kv/config/ms-simulateur-credit/data > /dev/null
+	@echo "  ✔ config/ms-simulateur-credit/data"
+	@curl -sf -X PUT \
+		--data-binary @consul/ms-simulateur-credit-dev.yml \
+		"http://localhost:8500/v1/kv/config/ms-simulateur-credit,dev/data" > /dev/null
+	@echo "  ✔ config/ms-simulateur-credit,dev/data"
+	@curl -sf -X PUT \
+		--data-binary @consul/ms-simulateur-credit-prod.yml \
+		"http://localhost:8500/v1/kv/config/ms-simulateur-credit,prod/data" > /dev/null
+	@echo "  ✔ config/ms-simulateur-credit,prod/data"
+	@echo "$(GREEN)✔ Configuration mise à jour$(RESET)"
+	@echo "  UI → http://localhost:8500/ui/dc1/kv/config"
+
+## Ouvre l'UI Consul dans le navigateur
+consul-ui:
+	@open http://localhost:8500/ui/dc1/kv/config/ms-simulateur-credit/edit 2>/dev/null || \
+		xdg-open http://localhost:8500/ui/dc1/kv/config/ms-simulateur-credit/edit 2>/dev/null || \
+		echo "$(CYAN)UI Consul → http://localhost:8500/ui/dc1/kv$(RESET)"
 
 # ==============================================================
 # APPLICATION
@@ -214,6 +247,7 @@ docker-up:
 	@echo ""
 	@echo "  Microservice → http://localhost:8081/api/v1/simulations"
 	@echo "  Actuator     → http://localhost:8081/actuator/health"
+	@echo "  Consul UI    → http://localhost:8500/ui"
 	@echo "  Adminer      → http://localhost:8090"
 	@echo "  PostgreSQL   → localhost:5432"
 	@echo "  Redis        → localhost:6379"
