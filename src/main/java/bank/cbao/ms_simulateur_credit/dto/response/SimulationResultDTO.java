@@ -23,13 +23,7 @@ public record SimulationResultDTO(
         /** Coût total des intérêts = montant_total_credit - capital */
         BigDecimal montantTotalInterets,
 
-        /** Taux effectif appliqué = taux_saisi + coefficient_taxe */
-        BigDecimal tauxEffectif,
-
-        /**
-         * Taux d'endettement en % = (montant_echeance / salaire) × 100.
-         * null si le salaire n'a pas été fourni.
-         */
+        /** Taux d'endettement en % = (montant_echeance / salaire) × 100 — null si salaire absent */
         BigDecimal tauxEndettement,
 
         /**

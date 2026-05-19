@@ -402,7 +402,6 @@ class SimulateurServiceImplTest {
                 .montantEcheance(new BigDecimal("91245.67"))
                 .montantTotalCredit(new BigDecimal("2189896.08"))
                 .montantTotalInterets(new BigDecimal("189896.08"))
-                .tauxEffectif(new BigDecimal("9.17"))
                 .tauxEndettement(new BigDecimal("26.07"))
                 .alerteEndettement(false)
                 .tableauAmortissement(Collections.emptyList())

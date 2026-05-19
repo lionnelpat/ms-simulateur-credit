@@ -116,7 +116,6 @@ public class CalculMoteurServiceImpl implements CalculMoteurService {
                 .montantEcheance(echeance)
                 .montantTotalCredit(montantTotalCredit)
                 .montantTotalInterets(montantTotalInterets)
-                .tauxEffectif(tauxEffectifAnnuel)
                 .tauxEndettement(tauxEndettement)
                 .alerteEndettement(alerteEndettement)
                 .tableauAmortissement(tableau)
