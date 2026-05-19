@@ -19,6 +19,7 @@ import bank.cbao.ms_simulateur_credit.service.AntiSpamService;
 import bank.cbao.ms_simulateur_credit.service.CalculMoteurService;
 import bank.cbao.ms_simulateur_credit.service.EmailService;
 import bank.cbao.ms_simulateur_credit.service.ParametrageService;
+import bank.cbao.ms_simulateur_credit.service.PdfService;
 import bank.cbao.ms_simulateur_credit.service.SimulateurService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +53,7 @@ public class SimulateurServiceImpl implements SimulateurService {
     private final ProspectMapper prospectMapper;
     private final AntiSpamService antiSpamService;
     private final EmailService emailService;
+    private final PdfService pdfService;
 
     // =========================================================
     // POST /api/v1/simulations/calculer
@@ -122,6 +124,25 @@ public class SimulateurServiceImpl implements SimulateurService {
                 .message("Votre demande a bien été enregistrée. " +
                         "Un conseiller vous contactera prochainement.")
                 .build();
+    }
+
+    // =========================================================
+    // POST /api/v1/simulations/pdf
+    // =========================================================
+
+    @Override
+    public byte[] genererPdfSimulation(SimulationRequestDTO request) {
+        log.info("Génération PDF simulation — pays={}, produit={}", request.codePays(), request.produitCode());
+
+        ProduitConfig config = parametrageService.getParametresProduit(
+                request.codePays(), request.produitCode());
+
+        validerParametresMetier(request, config);
+
+        SimulationResultDTO result = calculMoteurService.calculer(
+                request.montant(), request.dureeMois(), request.taux(), request.salaire(), config);
+
+        return pdfService.genererRecapitulatifSimulation(request, result, config.getProduitNom());
     }
 
     // =========================================================

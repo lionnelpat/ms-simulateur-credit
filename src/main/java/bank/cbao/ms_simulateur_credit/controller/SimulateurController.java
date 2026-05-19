@@ -10,7 +10,9 @@ import bank.cbao.ms_simulateur_credit.service.SimulateurService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -95,5 +97,29 @@ public class SimulateurController {
 
         PartagerSimulationResponseDTO response = simulateurService.partager(request);
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Génère et retourne le récapitulatif PDF de la simulation.
+     * <p>
+     * Le calcul est effectué côté serveur à partir des inputs.
+     * Le document est retourné en téléchargement direct (Content-Disposition: attachment).
+     * </p>
+     *
+     * @param request paramètres de simulation (identiques à /calculer)
+     * @return fichier PDF en binaire
+     */
+    @PostMapping(value = "/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> genererPdf(
+            @Valid @RequestBody SimulationRequestDTO request) {
+
+        log.debug("POST /pdf — pays={}, produit={}", request.codePays(), request.produitCode());
+
+        byte[] pdf = simulateurService.genererPdfSimulation(request);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"simulation-credit.pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 }

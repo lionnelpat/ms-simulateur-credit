@@ -36,7 +36,6 @@ public record SimulationRequestDTO(
         @DecimalMin(value = "0", inclusive = false, message = "Le taux doit être supérieur à 0")
         BigDecimal taux,
 
-        @NotNull(message = "Le salaire est obligatoire")
         @DecimalMin(value = "0", inclusive = false, message = "Le salaire doit être supérieur à 0")
         BigDecimal salaire
 

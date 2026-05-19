@@ -90,7 +90,7 @@ public class CalculMoteurServiceImpl implements CalculMoteurService {
         BigDecimal montantTotalInterets = arrondirFCFA(
                 montantTotalCredit.subtract(capital));
 
-        // ── 5. Taux d'endettement — null si salaire absent (optionnel) ──
+        // ── 5. Taux d'endettement (optionnel — uniquement si salaire fourni) ──
         BigDecimal tauxEndettement = null;
         Boolean alerteEndettement = null;
 
@@ -99,8 +99,10 @@ public class CalculMoteurServiceImpl implements CalculMoteurService {
                     .divide(salaire, MC)
                     .multiply(CENT)
                     .setScale(SCALE_ENDETTEMENT, RoundingMode.HALF_UP);
+
             alerteEndettement = tauxEndettement.compareTo(config.getTauxEndettementMax()) > 0;
-            if (alerteEndettement) {
+
+            if (Boolean.TRUE.equals(alerteEndettement)) {
                 log.warn("Alerte endettement : taux={}% > seuil={}%",
                         tauxEndettement, config.getTauxEndettementMax());
             }
@@ -114,6 +116,7 @@ public class CalculMoteurServiceImpl implements CalculMoteurService {
                 .montantEcheance(echeance)
                 .montantTotalCredit(montantTotalCredit)
                 .montantTotalInterets(montantTotalInterets)
+                .tauxEffectif(tauxEffectifAnnuel)
                 .tauxEndettement(tauxEndettement)
                 .alerteEndettement(alerteEndettement)
                 .tableauAmortissement(tableau)

@@ -20,6 +20,7 @@ import bank.cbao.ms_simulateur_credit.service.AntiSpamService;
 import bank.cbao.ms_simulateur_credit.service.CalculMoteurService;
 import bank.cbao.ms_simulateur_credit.service.EmailService;
 import bank.cbao.ms_simulateur_credit.service.ParametrageService;
+import bank.cbao.ms_simulateur_credit.service.PdfService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -56,6 +57,7 @@ class SimulateurServiceImplTest {
     @Mock private SimSimulationRepository simulationRepository;
     @Mock private SimulationMapper simulationMapper;
     @Mock private ProspectMapper prospectMapper;
+    @Mock private PdfService pdfService;
     @Mock private AntiSpamService antiSpamService;
     @Mock private EmailService emailService;
 
@@ -400,6 +402,7 @@ class SimulateurServiceImplTest {
                 .montantEcheance(new BigDecimal("91245.67"))
                 .montantTotalCredit(new BigDecimal("2189896.08"))
                 .montantTotalInterets(new BigDecimal("189896.08"))
+                .tauxEffectif(new BigDecimal("9.17"))
                 .tauxEndettement(new BigDecimal("26.07"))
                 .alerteEndettement(false)
                 .tableauAmortissement(Collections.emptyList())

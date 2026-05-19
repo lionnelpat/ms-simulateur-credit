@@ -131,15 +131,12 @@ class CalculMoteurServiceImplTest {
         @Test
         @DisplayName("Pas d'alerte si taux d'endettement ≤ 33%")
         void pasDalerteEndettementInferieur33() {
-            // Given : salaire élevé → endettement faible
             BigDecimal capital = new BigDecimal("1000000");
-            BigDecimal salaire = new BigDecimal("1000000"); // endettement très faible
+            BigDecimal salaire = new BigDecimal("1000000");
 
-            // When
             SimulationResultDTO result = calculMoteur.calculer(
                     capital, 24, new BigDecimal("8.0"), salaire, configSN);
 
-            // Then
             assertThat(result.alerteEndettement()).isFalse();
             assertThat(result.tauxEndettement())
                     .isLessThanOrEqualTo(new BigDecimal("33.00"));
@@ -148,15 +145,12 @@ class CalculMoteurServiceImplTest {
         @Test
         @DisplayName("Alerte levée si taux d'endettement > 33%")
         void alerteEndettementSuperieur33() {
-            // Given : salaire faible → endettement élevé
             BigDecimal capital = new BigDecimal("5000000");
-            BigDecimal salaire = new BigDecimal("200000"); // endettement > 33%
+            BigDecimal salaire = new BigDecimal("200000");
 
-            // When
             SimulationResultDTO result = calculMoteur.calculer(
                     capital, 24, new BigDecimal("8.0"), salaire, configSN);
 
-            // Then
             assertThat(result.alerteEndettement()).isTrue();
             assertThat(result.tauxEndettement())
                     .isGreaterThan(new BigDecimal("33.00"));
@@ -182,22 +176,29 @@ class CalculMoteurServiceImplTest {
         @Test
         @DisplayName("Taux d'endettement = (mensualité / salaire) × 100")
         void formuleTauxEndettement() {
-            // Given
             BigDecimal capital = new BigDecimal("2000000");
             BigDecimal salaire = new BigDecimal("350000");
 
-            // When
             SimulationResultDTO result = calculMoteur.calculer(
                     capital, 24, new BigDecimal("8.0"), salaire, configSN);
 
-            // Then : tauxEndettement = (montantEcheance / salaire) * 100
             BigDecimal tauxAttendu = result.montantEcheance()
                     .divide(salaire, 10, java.math.RoundingMode.HALF_UP)
                     .multiply(new BigDecimal("100"))
                     .setScale(2, java.math.RoundingMode.HALF_UP);
 
-            assertThat(result.tauxEndettement())
-                    .isEqualByComparingTo(tauxAttendu);
+            assertThat(result.tauxEndettement()).isEqualByComparingTo(tauxAttendu);
+        }
+
+        @Test
+        @DisplayName("Taux d'endettement et alerte sont null quand salaire est absent")
+        void tauxEndettementNullSiSalaireAbsent() {
+            SimulationResultDTO result = calculMoteur.calculer(
+                    new BigDecimal("2000000"), 24, new BigDecimal("8.0"), null, configSN);
+
+            assertThat(result.tauxEndettement()).isNull();
+            assertThat(result.alerteEndettement()).isNull();
+            assertThat(result.montantEcheance()).isGreaterThan(BigDecimal.ZERO);
         }
     }
 
