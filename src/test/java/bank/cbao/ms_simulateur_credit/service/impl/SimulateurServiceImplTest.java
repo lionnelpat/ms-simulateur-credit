@@ -2,17 +2,23 @@ package bank.cbao.ms_simulateur_credit.service.impl;
 
 import bank.cbao.ms_simulateur_credit.config.SimulateurProperties.ProduitConfig;
 import bank.cbao.ms_simulateur_credit.domain.entity.SimSimulation;
+import bank.cbao.ms_simulateur_credit.dto.request.PartagerSimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.ProspectRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SoumissionRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.PartagerSimulationResponseDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.SimulationResultDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.SoumissionResponseDTO;
+import bank.cbao.ms_simulateur_credit.exception.LimiteEnvoisAtteintException;
 import bank.cbao.ms_simulateur_credit.exception.ParametrageIndisponibleException;
+import bank.cbao.ms_simulateur_credit.exception.SimulationDejaPartageException;
 import bank.cbao.ms_simulateur_credit.exception.ValidationMetierException;
 import bank.cbao.ms_simulateur_credit.mapper.ProspectMapper;
 import bank.cbao.ms_simulateur_credit.mapper.SimulationMapper;
 import bank.cbao.ms_simulateur_credit.repository.SimSimulationRepository;
+import bank.cbao.ms_simulateur_credit.service.AntiSpamService;
 import bank.cbao.ms_simulateur_credit.service.CalculMoteurService;
+import bank.cbao.ms_simulateur_credit.service.EmailService;
 import bank.cbao.ms_simulateur_credit.service.ParametrageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +35,12 @@ import java.util.Collections;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Tests unitaires du service d'orchestration.
@@ -45,6 +56,8 @@ class SimulateurServiceImplTest {
     @Mock private SimSimulationRepository simulationRepository;
     @Mock private SimulationMapper simulationMapper;
     @Mock private ProspectMapper prospectMapper;
+    @Mock private AntiSpamService antiSpamService;
+    @Mock private EmailService emailService;
 
     @InjectMocks
     private SimulateurServiceImpl simulateurService;
@@ -263,6 +276,96 @@ class SimulateurServiceImplTest {
     }
 
     // =========================================================
+    // Tests partager()
+    // =========================================================
+
+    @Nested
+    @DisplayName("partager()")
+    class PartagerTests {
+
+        @Test
+        @DisplayName("Doit envoyer l'email et retourner la confirmation")
+        void devraitEnvoyerEmailEtRetournerConfirmation() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+            when(calculMoteurService.calculer(any(), anyInt(), any(), any(), any()))
+                    .thenReturn(resultatMock);
+
+            PartagerSimulationRequestDTO request = buildPartagerRequest();
+
+            // When
+            PartagerSimulationResponseDTO response = simulateurService.partager(request);
+
+            // Then
+            assertThat(response).isNotNull();
+            assertThat(response.emailDestinataire()).isEqualTo("m.diallo@email.com");
+            assertThat(response.message()).isNotBlank();
+            verify(antiSpamService, times(1)).verifierLimiteEnvoi("m.diallo@email.com");
+            verify(emailService, times(1)).envoyer(any());
+        }
+
+        @Test
+        @DisplayName("Doit lever LimiteEnvoisAtteintException si anti-spam bloque")
+        void devraitLeverExceptionSiAntiSpamBloque() {
+            // Given
+            doThrow(new LimiteEnvoisAtteintException("m.diallo@email.com"))
+                    .when(antiSpamService).verifierLimiteEnvoi("m.diallo@email.com");
+
+            PartagerSimulationRequestDTO request = buildPartagerRequest();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.partager(request))
+                    .isInstanceOf(LimiteEnvoisAtteintException.class)
+                    .hasMessageContaining("m.diallo@email.com");
+
+            verify(emailService, never()).envoyer(any());
+            verify(calculMoteurService, never()).calculer(any(), anyInt(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Doit lever ValidationMetierException si simulation invalide")
+        void devraitLeverExceptionSiSimulationInvalide() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+
+            PartagerSimulationRequestDTO request = PartagerSimulationRequestDTO.builder()
+                    .emailDestinataire("m.diallo@email.com")
+                    .simulation(SimulationRequestDTO.builder()
+                            .codePays("SN").produitCode("CRED_CONSO_SN")
+                            .montant(new BigDecimal("5000")) // invalide
+                            .dureeMois(24).taux(new BigDecimal("8.0"))
+                            .build())
+                    .build();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.partager(request))
+                    .isInstanceOf(ValidationMetierException.class);
+
+            verify(emailService, never()).envoyer(any());
+        }
+
+        @Test
+        @DisplayName("Doit lever SimulationDejaPartageException si déduplication Redis bloque")
+        void devraitLeverExceptionSiDeduplicationBloque() {
+            // Given
+            doThrow(new SimulationDejaPartageException("m.diallo@email.com"))
+                    .when(antiSpamService).verifierDeduplication(any(), any());
+
+            PartagerSimulationRequestDTO request = buildPartagerRequest();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.partager(request))
+                    .isInstanceOf(SimulationDejaPartageException.class)
+                    .hasMessageContaining("m.diallo@email.com");
+
+            verify(emailService, never()).envoyer(any());
+            verify(calculMoteurService, never()).calculer(any(), anyInt(), any(), any(), any());
+        }
+    }
+
+    // =========================================================
     // Builders utilitaires
     // =========================================================
 
@@ -297,7 +400,6 @@ class SimulateurServiceImplTest {
                 .montantEcheance(new BigDecimal("91245.67"))
                 .montantTotalCredit(new BigDecimal("2189896.08"))
                 .montantTotalInterets(new BigDecimal("189896.08"))
-                .tauxEffectif(new BigDecimal("9.17"))
                 .tauxEndettement(new BigDecimal("26.07"))
                 .alerteEndettement(false)
                 .tableauAmortissement(Collections.emptyList())
@@ -308,6 +410,13 @@ class SimulateurServiceImplTest {
         return SoumissionRequestDTO.builder()
                 .simulation(requestValide)
                 .prospect(buildProspect())
+                .build();
+    }
+
+    private PartagerSimulationRequestDTO buildPartagerRequest() {
+        return PartagerSimulationRequestDTO.builder()
+                .emailDestinataire("m.diallo@email.com")
+                .simulation(requestValide)
                 .build();
     }
 

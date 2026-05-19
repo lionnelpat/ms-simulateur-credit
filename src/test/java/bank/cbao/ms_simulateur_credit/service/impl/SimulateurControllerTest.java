@@ -3,14 +3,19 @@ package bank.cbao.ms_simulateur_credit.service.impl;
 
 import bank.cbao.ms_simulateur_credit.config.SecurityConfig;
 import bank.cbao.ms_simulateur_credit.controller.SimulateurController;
+import bank.cbao.ms_simulateur_credit.dto.request.PartagerSimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.ProspectRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SoumissionRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.PartagerSimulationResponseDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.SimulationResultDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.SoumissionResponseDTO;
 import bank.cbao.ms_simulateur_credit.exception.GlobalExceptionHandler;
+import bank.cbao.ms_simulateur_credit.exception.LimiteEnvoisAtteintException;
 import bank.cbao.ms_simulateur_credit.exception.ParametrageIndisponibleException;
+import bank.cbao.ms_simulateur_credit.exception.SimulationDejaPartageException;
 import bank.cbao.ms_simulateur_credit.exception.ValidationMetierException;
+import org.springframework.dao.DataAccessResourceFailureException;
 import bank.cbao.ms_simulateur_credit.service.SimulateurService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -74,7 +79,6 @@ class SimulateurControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$.montant_echeance").value(91245.67))
-                    .andExpect(jsonPath("$.taux_effectif").value(9.17))
                     .andExpect(jsonPath("$.alerte_endettement").value(false))
                     .andExpect(jsonPath("$.tableau_amortissement").isArray());
         }
@@ -227,8 +231,108 @@ class SimulateurControllerTest {
     }
 
     // =========================================================
+    // POST /api/v1/simulations/partager
+    // =========================================================
+
+    @Nested
+    @DisplayName("POST /partager")
+    class PartagerTests {
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 200 avec confirmation d'envoi")
+        void devraitRetourner200AvecConfirmation() throws Exception {
+            when(simulateurService.partager(any()))
+                    .thenReturn(PartagerSimulationResponseDTO.builder()
+                            .message("Votre simulation a été envoyée avec succès à m.diallo@email.com.")
+                            .emailDestinataire("m.diallo@email.com")
+                            .build());
+
+            mockMvc.perform(post("/api/v1/simulations/partager")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(buildPartagerRequest())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.email_destinataire").value("m.diallo@email.com"))
+                    .andExpect(jsonPath("$.message").isNotEmpty());
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 400 si email invalide")
+        void devraitRetourner400SiEmailInvalide() throws Exception {
+            String payload = """
+                {
+                    "email_destinataire": "pas-un-email",
+                    "simulation": {
+                        "code_pays": "SN",
+                        "produit_code": "CRED_CONSO_SN",
+                        "montant": 2000000,
+                        "duree_mois": 24,
+                        "taux": 8.0
+                    }
+                }
+                """;
+
+            mockMvc.perform(post("/api/v1/simulations/partager")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 429 si limite anti-spam atteinte")
+        void devraitRetourner429SiLimiteAtteinte() throws Exception {
+            when(simulateurService.partager(any()))
+                    .thenThrow(new LimiteEnvoisAtteintException("m.diallo@email.com"));
+
+            mockMvc.perform(post("/api/v1/simulations/partager")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(buildPartagerRequest())))
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(jsonPath("$.code").value("LIMITE_ENVOIS_ATTEINTE"));
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 503 si erreur BDD lors du traitement")
+        void devraitRetourner503SiErreurBdd() throws Exception {
+            when(simulateurService.calculer(any()))
+                    .thenThrow(new DataAccessResourceFailureException("BDD indisponible"));
+
+            mockMvc.perform(post("/api/v1/simulations/calculer")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(buildRequestValide())))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("ERREUR_BASE_DONNEES"));
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 409 si simulation déjà partagée à cet email")
+        void devraitRetourner409SiSimulationDejaPartagee() throws Exception {
+            when(simulateurService.partager(any()))
+                    .thenThrow(new SimulationDejaPartageException("m.diallo@email.com"));
+
+            mockMvc.perform(post("/api/v1/simulations/partager")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(buildPartagerRequest())))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("SIMULATION_DEJA_PARTAGEE"));
+        }
+    }
+
+    // =========================================================
     // Builders utilitaires
     // =========================================================
+
+    private PartagerSimulationRequestDTO buildPartagerRequest() {
+        return PartagerSimulationRequestDTO.builder()
+                .emailDestinataire("m.diallo@email.com")
+                .simulation(buildRequestValide())
+                .build();
+    }
 
     private SimulationRequestDTO buildRequestValide() {
         return SimulationRequestDTO.builder()
@@ -243,7 +347,6 @@ class SimulateurControllerTest {
                 .montantEcheance(new BigDecimal("91245.67"))
                 .montantTotalCredit(new BigDecimal("2189896.08"))
                 .montantTotalInterets(new BigDecimal("189896.08"))
-                .tauxEffectif(new BigDecimal("9.17"))
                 .tauxEndettement(new BigDecimal("26.07"))
                 .alerteEndettement(false)
                 .tableauAmortissement(Collections.emptyList())

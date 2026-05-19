@@ -63,3 +63,4 @@ build/
 dist/
 node_modules/
 target/
+consul/

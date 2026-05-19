@@ -1,8 +1,10 @@
 package bank.cbao.ms_simulateur_credit.service;
 
 
+import bank.cbao.ms_simulateur_credit.dto.request.PartagerSimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SoumissionRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.PartagerSimulationResponseDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.SimulationResultDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.SoumissionResponseDTO;
 
@@ -40,4 +42,19 @@ public interface SimulateurService {
      * @return identifiant de simulation et message de confirmation
      */
     SoumissionResponseDTO soumettre(SoumissionRequestDTO request);
+
+    /**
+     * Envoie le récapitulatif de simulation par email au prospect.
+     * <p>
+     * Flux :
+     * 1. Vérification anti-spam (limite horaire par email via Redis)
+     * 2. Recalcul côté serveur
+     * 3. Construction du corps HTML avec les coordonnées CBAO
+     * 4. Envoi via le middleware de notification
+     * </p>
+     *
+     * @param request email destinataire + paramètres de simulation
+     * @return confirmation d'envoi avec l'adresse email utilisée
+     */
+    PartagerSimulationResponseDTO partager(PartagerSimulationRequestDTO request);
 }

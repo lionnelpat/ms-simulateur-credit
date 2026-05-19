@@ -9,6 +9,7 @@ import java.util.List;
 /**
  * Résultat d'un calcul de simulation retourné au prospect.
  * Contient les données affichées à l'écran + le tableau d'amortissement complet.
+ * Le taux effectif (TTC) n'est jamais exposé — seul le taux HT saisi est affiché.
  */
 @Builder
 public record SimulationResultDTO(
@@ -22,18 +23,15 @@ public record SimulationResultDTO(
         /** Coût total des intérêts = montant_total_credit - capital */
         BigDecimal montantTotalInterets,
 
-        /** Taux effectif appliqué = taux_saisi + coefficient_taxe */
-        BigDecimal tauxEffectif,
-
-        /** Taux d'endettement en % = (montant_echeance / salaire) × 100 */
+        /** Taux d'endettement en % = (montant_echeance / salaire) × 100 — null si salaire absent */
         BigDecimal tauxEndettement,
 
         /**
          * true si le taux d'endettement dépasse le seuil configuré (défaut 33%).
-         * Non bloquant — le prospect peut continuer sa simulation.
+         * null si le salaire n'a pas été fourni. Non bloquant.
          */
         @JsonProperty("alerte_endettement")
-        boolean alerteEndettement,
+        Boolean alerteEndettement,
 
         /** Tableau d'amortissement complet (n lignes pour n mois) */
         List<LigneAmortissementDTO> tableauAmortissement

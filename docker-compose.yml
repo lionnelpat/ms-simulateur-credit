@@ -47,6 +47,46 @@ services:
       - digicred-network
 
   # ============================================================
+  # Consul — Service Discovery + Configuration centralisée
+  # UI  : http://localhost:8500/ui
+  # KV  : http://localhost:8500/ui/dc1/kv
+  # ============================================================
+  consul:
+    image: hashicorp/consul:1.19
+    container_name: digicred-consul
+    restart: unless-stopped
+    command: agent -dev -client=0.0.0.0 -ui -log-level=warn
+    ports:
+      - "8500:8500"
+      - "8600:8600/udp"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8500/v1/status/leader"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - digicred-network
+
+  # ============================================================
+  # consul-init — Initialise la configuration dans le KV Consul
+  # Exécuté une seule fois au démarrage (restart: no)
+  # ============================================================
+  consul-init:
+    image: curlimages/curl:8.7.1
+    container_name: digicred-consul-init
+    restart: "no"
+    depends_on:
+      consul:
+        condition: service_healthy
+    volumes:
+      - ./consul:/consul/init:ro
+    entrypoint: ["sh", "/consul/init/init.sh"]
+    environment:
+      - CONSUL_HTTP_ADDR=http://consul:8500
+    networks:
+      - digicred-network
+
+  # ============================================================
   # Adminer — UI web pour PostgreSQL
   # Accès : http://localhost:8090
   # Système     : PostgreSQL
@@ -84,16 +124,20 @@ services:
     ports:
       - "8081:8081"
     environment:
-      SPRING_PROFILES_ACTIVE: docker
+      SPRING_PROFILES_ACTIVE: dev
       DB_USER: digicred
       DB_PASSWORD: digicred_secret
       REDIS_PASSWORD: digicred_redis_secret
+      CONSUL_HOST: consul
+      CONSUL_PORT: 8500
       JAVA_OPTS: "-Xms256m -Xmx512m"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      consul-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
       interval: 30s

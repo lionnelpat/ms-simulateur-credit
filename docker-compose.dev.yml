@@ -1,0 +1,121 @@
+services:
+
+  # ============================================================
+  # PostgreSQL 16
+  # Accès : localhost:5432
+  # ============================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: digicred-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: digicred_sim
+      POSTGRES_USER: digicred
+      POSTGRES_PASSWORD: digicred_secret
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U digicred -d digicred_sim"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - digicred-network
+
+  # ============================================================
+  # Redis 7
+  # Accès : localhost:6379
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    container_name: digicred-redis
+    restart: unless-stopped
+    command: redis-server --requirepass digicred_redis_secret --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "digicred_redis_secret", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - digicred-network
+
+  # ============================================================
+  # Adminer — UI web pour PostgreSQL
+  # Accès : http://localhost:8090
+  # Système     : PostgreSQL
+  # Serveur     : postgres
+  # Utilisateur : digicred
+  # Mot de passe: digicred_secret
+  # Base        : digicred_sim
+  # ============================================================
+  adminer:
+    image: adminer:latest
+    container_name: digicred-adminer
+    restart: unless-stopped
+    ports:
+      - "8090:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+      ADMINER_DESIGN: pepa-linha
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - digicred-network
+
+  # ============================================================
+  # ms-simulateur-credit — Microservice Spring Boot
+  # Accès : http://localhost:8081
+  # Actuator : http://localhost:8081/actuator/health
+  # ============================================================
+  ms-simulateur-credit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: digicred-simulateur
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_USER: digicred
+      DB_PASSWORD: digicred_secret
+      REDIS_PASSWORD: digicred_redis_secret
+      JAVA_OPTS: "-Xms256m -Xmx512m"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    networks:
+      - digicred-network
+
+# ============================================================
+# Volumes persistants
+# ============================================================
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+# ============================================================
+# Réseau interne partagé — tous les services communiquent
+# via leurs noms de service (postgres, redis, ms-simulateur-credit)
+# ============================================================
+networks:
+  digicred-network:
+    driver: bridge
