@@ -35,7 +35,7 @@ public class SimulationMapper {
                 .dureeMois(request.dureeMois())
                 .tauxSaisi(request.taux())
                 .salaire(request.salaire())
-                .tauxEffectif(result.tauxEffectif())
+                .tauxEffectif(request.taux().add(config.getCoefficientTaxe()))
                 .coefficientTaxe(config.getCoefficientTaxe())
                 .montantEcheance(result.montantEcheance())
                 .montantTotalCredit(result.montantTotalCredit())

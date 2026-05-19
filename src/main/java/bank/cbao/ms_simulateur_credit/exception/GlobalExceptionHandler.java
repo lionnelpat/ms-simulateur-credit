@@ -3,7 +3,10 @@ package bank.cbao.ms_simulateur_credit.exception;
 
 import bank.cbao.ms_simulateur_credit.dto.response.ValidationErrorResponseDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.ValidationErrorResponseDTO.ErreurChamp;
+import bank.cbao.ms_simulateur_credit.exception.LimiteEnvoisAtteintException;
+import bank.cbao.ms_simulateur_credit.exception.SimulationDejaPartageException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -76,6 +79,44 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(errorBody("PARAMETRAGE_INDISPONIBLE", ex.getMessage()));
+    }
+
+    /**
+     * Gère les dépassements de la limite d'envoi d'email (anti-spam).
+     * Retourne HTTP 429 Too Many Requests.
+     */
+    @ExceptionHandler(LimiteEnvoisAtteintException.class)
+    public ResponseEntity<Map<String, String>> handleLimiteEnvois(LimiteEnvoisAtteintException ex) {
+        log.warn("Limite anti-spam atteinte : {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(errorBody("LIMITE_ENVOIS_ATTEINTE", ex.getMessage()));
+    }
+
+    /**
+     * Gère la tentative de repartage d'une simulation déjà envoyée (déduplication 24h).
+     * Retourne HTTP 409 Conflict.
+     */
+    @ExceptionHandler(SimulationDejaPartageException.class)
+    public ResponseEntity<Map<String, String>> handleSimulationDejaPartagee(
+            SimulationDejaPartageException ex) {
+        log.warn("Déduplication — simulation déjà partagée : {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(errorBody("SIMULATION_DEJA_PARTAGEE", ex.getMessage()));
+    }
+
+    /**
+     * Gère les erreurs d'accès à la base de données.
+     * Retourne HTTP 503 pour indiquer que le service est temporairement indisponible.
+     */
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<Map<String, String>> handleDataAccess(DataAccessException ex) {
+        log.error("Erreur d'accès BDD : {}", ex.getMessage(), ex);
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(errorBody("ERREUR_BASE_DONNEES",
+                        "Le service est temporairement indisponible. Veuillez réessayer ultérieurement."));
     }
 
     /**

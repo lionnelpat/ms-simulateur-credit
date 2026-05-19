@@ -30,3 +30,13 @@ security:
 # Désactive Liquibase (H2 gère le schéma via ddl-auto)
 liquibase:
   enabled: false
+
+# Middleware notification (mock URL pour les tests)
+middleware:
+  base-url-mail: http://localhost:9999
+  mail:
+    api-path: /api/v1/notifications/email
+
+# Anti-spam
+antispam:
+  max-envois-par-heure: 3

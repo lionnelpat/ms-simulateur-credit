@@ -68,10 +68,6 @@ class CalculMoteurServiceImplTest {
             // When
             SimulationResultDTO result = calculMoteur.calculer(capital, duree, taux, salaire, configSN);
 
-            // Then — taux effectif = 8.0 + 1.17 = 9.17%
-            assertThat(result.tauxEffectif())
-                    .isEqualByComparingTo(new BigDecimal("9.17"));
-
             // La mensualité doit être positive
             assertThat(result.montantEcheance())
                     .isGreaterThan(BigDecimal.ZERO);
@@ -164,6 +160,23 @@ class CalculMoteurServiceImplTest {
             assertThat(result.alerteEndettement()).isTrue();
             assertThat(result.tauxEndettement())
                     .isGreaterThan(new BigDecimal("33.00"));
+        }
+
+        @Test
+        @DisplayName("Sans salaire — tauxEndettement et alerteEndettement sont null")
+        void sansAlerteSiSalaireNull() {
+            // Given : salaire null — pas de calcul d'endettement
+            BigDecimal capital = new BigDecimal("2000000");
+
+            // When
+            SimulationResultDTO result = calculMoteur.calculer(
+                    capital, 24, new BigDecimal("8.0"), null, configSN);
+
+            // Then
+            assertThat(result.tauxEndettement()).isNull();
+            assertThat(result.alerteEndettement()).isNull();
+            // Le calcul financier reste complet
+            assertThat(result.montantEcheance()).isGreaterThan(BigDecimal.ZERO);
         }
 
         @Test

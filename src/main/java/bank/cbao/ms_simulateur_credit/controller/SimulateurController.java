@@ -1,7 +1,9 @@
 package bank.cbao.ms_simulateur_credit.controller;
 
+import bank.cbao.ms_simulateur_credit.dto.request.PartagerSimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SoumissionRequestDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.PartagerSimulationResponseDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.SimulationResultDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.SoumissionResponseDTO;
 import bank.cbao.ms_simulateur_credit.service.SimulateurService;
@@ -77,5 +79,21 @@ public class SimulateurController {
 
         SoumissionResponseDTO response = simulateurService.soumettre(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * Envoie le récapitulatif de simulation par email au prospect.
+     *
+     * @param request email destinataire + paramètres de simulation
+     * @return confirmation d'envoi
+     */
+    @PostMapping("/partager")
+    public ResponseEntity<PartagerSimulationResponseDTO> partager(
+            @Valid @RequestBody PartagerSimulationRequestDTO request) {
+
+        log.debug("POST /partager — destinataire={}", request.emailDestinataire());
+
+        PartagerSimulationResponseDTO response = simulateurService.partager(request);
+        return ResponseEntity.ok(response);
     }
 }
