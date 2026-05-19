@@ -23,7 +23,7 @@ import java.util.concurrent.Executor;
 @Slf4j
 @Configuration
 @EnableAsync
-@EnableConfigurationProperties(SimulateurProperties.class)
+@EnableConfigurationProperties({SimulateurProperties.class, CorsProperties.class})
 public class AppConfig implements AsyncConfigurer {
 
     @Bean

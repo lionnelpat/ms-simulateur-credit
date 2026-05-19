@@ -1,0 +1,45 @@
+# ==============================================================
+# Configuration profil DEV
+# Clé Consul : config/ms-simulateur-credit,dev/data
+# Surcharge la config commune pour l'environnement Docker local.
+# ==============================================================
+
+spring:
+  # ── Base de données (service Docker : postgres) ─────────────
+  datasource:
+    url: jdbc:postgresql://postgres:5432/digicred_sim
+    username: digicred
+    password: digicred_secret
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-timeout: 20000
+      maximum-pool-size: 10
+      minimum-idle: 2
+      pool-name: SimulateurHikariPool
+
+  # ── Redis (service Docker : redis) ──────────────────────────
+  data:
+    redis:
+      host: redis
+      port: 6379
+      password: digicred_redis_secret
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 4
+          min-idle: 1
+
+  # ── Sécurité OAuth2 ─────────────────────────────────────────
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://keycloak:8080/realms/cbao-sn}
+
+# ── Niveaux de log (dev : verbeux) ───────────────────────────
+logging:
+  level:
+    bank.cbao: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: INFO

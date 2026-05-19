@@ -1,0 +1,55 @@
+# ==============================================================
+# Configuration profil PROD
+# Clé Consul : config/ms-simulateur-credit,prod/data
+# Les valeurs sensibles (mots de passe) sont injectées via
+# variables d'environnement — ne jamais les écrire en clair ici.
+# ==============================================================
+
+spring:
+  # ── Base de données ─────────────────────────────────────────
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-timeout: 20000
+      maximum-pool-size: 30
+      minimum-idle: 10
+      pool-name: SimulateurHikariPool
+
+  # ── Redis ────────────────────────────────────────────────────
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 4
+
+  # ── Sécurité OAuth2 ─────────────────────────────────────────
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI}
+
+# ── CORS (prod : domaines de production CBAO) ────────────────
+# Mettre à jour ici les domaines frontend autorisés — rechargeable via Consul sans redéploiement
+cors:
+  allowed-origins:
+    - https://app.cbao.sn
+    - https://simulateur.cbao.sn
+
+# ── Niveaux de log (prod : minimal) ──────────────────────────
+logging:
+  level:
+    bank.cbao: WARN
+    org.springframework.web: WARN
+    org.hibernate.SQL: OFF
+  file:
+    name: /var/log/digicred/ms-simulateur-credit.log
