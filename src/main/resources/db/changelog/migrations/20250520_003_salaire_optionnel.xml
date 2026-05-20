@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.27.xsd">
+
+    <changeSet id="20250520_003" author="digicred">
+        <comment>
+            Salaire rendu optionnel — taux d'endettement et alerte calculés uniquement si salaire fourni.
+            Supprime les contraintes NOT NULL sur salaire, taux_endettement et alerte_endettement.
+            Met à jour la contrainte CHECK salaire pour autoriser NULL.
+        </comment>
+
+        <!-- salaire : passage en nullable -->
+        <dropNotNullConstraint
+                tableName="sim_simulation"
+                columnName="salaire"
+                columnDataType="NUMERIC(15,2)"/>
+
+        <!-- taux_endettement : passage en nullable (null si salaire absent) -->
+        <dropNotNullConstraint
+                tableName="sim_simulation"
+                columnName="taux_endettement"
+                columnDataType="NUMERIC(5,2)"/>
+
+        <!-- alerte_endettement : passage en nullable (null si salaire absent) -->
+        <dropNotNullConstraint
+                tableName="sim_simulation"
+                columnName="alerte_endettement"
+                columnDataType="BOOLEAN"/>
+
+        <!-- Mise à jour de la contrainte CHECK salaire : NULL autorisé, mais si renseigné > 0 -->
+        <sql>
+            ALTER TABLE sim_simulation DROP CONSTRAINT IF EXISTS chk_sim_salaire;
+            ALTER TABLE sim_simulation
+                ADD CONSTRAINT chk_sim_salaire
+                    CHECK (salaire IS NULL OR salaire > 0);
+        </sql>
+
+        <rollback>
+            <sql>
+                ALTER TABLE sim_simulation DROP CONSTRAINT IF EXISTS chk_sim_salaire;
+                ALTER TABLE sim_simulation ALTER COLUMN salaire SET NOT NULL;
+                ALTER TABLE sim_simulation ALTER COLUMN taux_endettement SET NOT NULL;
+                ALTER TABLE sim_simulation ALTER COLUMN alerte_endettement SET NOT NULL;
+                ALTER TABLE sim_simulation
+                    ADD CONSTRAINT chk_sim_salaire CHECK (salaire > 0);
+            </sql>
+        </rollback>
+
+    </changeSet>
+
+</databaseChangeLog>

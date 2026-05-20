@@ -59,6 +59,14 @@ spring:
         watch:
           enabled: false
 
+# ===== CORS =====
+# Fallback si Consul n'est pas actif (run local sans infra).
+# En dev/prod, Consul surcharge ces valeurs via le KV.
+cors:
+  allowed-origins:
+    - http://localhost:4200
+    - https://localhost:4200
+
 # ===== SERVEUR =====
 server:
   port: 8081
