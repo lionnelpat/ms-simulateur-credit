@@ -242,11 +242,11 @@ public class SimulateurServiceImpl implements SimulateurService {
         List<ErreurChamp> erreurs = new ArrayList<>();
 
         // verifie si montant est defini dans la request avant de faire les validations metier
-        if(request.montant() != null) {
+        if (request.montant() != null) {
             validerMontant(request.montant(), config, erreurs);
         }
         // verifie si mensualite est defini dans la request avant de faire les validations metier
-        if(request.mensualite() != null) {
+        if (request.mensualite() != null) {
             validerMensualie(request.mensualite(), erreurs);
         }
 
@@ -274,7 +274,6 @@ public class SimulateurServiceImpl implements SimulateurService {
     }
 
     private void validerMensualie(BigDecimal mensualite, List<ErreurChamp> erreurs) {
-
         	if (mensualite.compareTo(BigDecimal.ZERO) <= 0) {
                 erreurs.add(new ErreurChamp("mensualite",
                         "La mensualité doit être supérieure à 0 FCFA"));
