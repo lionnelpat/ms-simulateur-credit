@@ -93,7 +93,7 @@ public class SimulateurController {
     public ResponseEntity<PartagerSimulationResponseDTO> partager(
             @Valid @RequestBody PartagerSimulationRequestDTO request) {
 
-        log.debug("POST /partager — destinataire={}", request.emailDestinataire());
+        log.debug("POST /partager — destinataire={} ({} {})", request.email(), request.prenom(), request.nom());
 
         PartagerSimulationResponseDTO response = simulateurService.partager(request);
         return ResponseEntity.ok(response);

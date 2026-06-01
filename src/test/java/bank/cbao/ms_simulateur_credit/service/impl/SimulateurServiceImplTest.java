@@ -303,6 +303,7 @@ class SimulateurServiceImplTest {
             assertThat(response).isNotNull();
             assertThat(response.emailDestinataire()).isEqualTo("m.diallo@email.com");
             assertThat(response.message()).isNotBlank();
+            assertThat(response.message()).contains("Mamadou");
             verify(antiSpamService, times(1)).verifierLimiteEnvoi("m.diallo@email.com");
             verify(emailService, times(1)).envoyer(any());
         }
@@ -333,7 +334,9 @@ class SimulateurServiceImplTest {
                     .thenReturn(configSN);
 
             PartagerSimulationRequestDTO request = PartagerSimulationRequestDTO.builder()
-                    .emailDestinataire("m.diallo@email.com")
+                    .prenom("Mamadou").nom("Diallo")
+                    .email("m.diallo@email.com")
+                    .cguAccepted(true)
                     .simulation(SimulationRequestDTO.builder()
                             .codePays("SN").produitCode("CRED_CONSO_SN")
                             .montant(new BigDecimal("5000")) // invalide
@@ -417,7 +420,10 @@ class SimulateurServiceImplTest {
 
     private PartagerSimulationRequestDTO buildPartagerRequest() {
         return PartagerSimulationRequestDTO.builder()
-                .emailDestinataire("m.diallo@email.com")
+                .prenom("Mamadou")
+                .nom("Diallo")
+                .email("m.diallo@email.com")
+                .cguAccepted(true)
                 .simulation(requestValide)
                 .build();
     }

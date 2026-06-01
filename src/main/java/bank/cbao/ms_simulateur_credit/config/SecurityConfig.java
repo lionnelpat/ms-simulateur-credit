@@ -1,5 +1,8 @@
 package bank.cbao.ms_simulateur_credit.config;
 
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -7,19 +10,29 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 /**
  * Configuration Spring Security du microservice simulateur.
  *
- * Itération 1 : les endpoints de simulation sont publics (pas d'authentification).
- * Le simulateur est accessible par tout prospect sans compte.
+ * <p>CORS : les origines autorisées sont lues depuis Consul KV ({@code cors.allowed-origins}).
+ * Rechargeable à chaud sans redéploiement.</p>
  *
- * Itération 2 : réactiver l'authentification JWT Keycloak en décommentant
- * le bloc oauth2ResourceServer et en supprimant le permitAll sur /api/v1/simulations/**.
+ * Itération 1 : endpoints de simulation publics (pas d'authentification).
+ * Itération 2 : réactiver l'authentification JWT Keycloak (voir TODO ci-dessous).
  */
+@Slf4j
 @Configuration
 @EnableWebSecurity
+@RequiredArgsConstructor
+@EnableConfigurationProperties(CorsProperties.class)
 public class SecurityConfig {
+
+    private final CorsProperties corsProperties;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -28,8 +41,10 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
+                // CORS — origines configurées dans Consul KV
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
                 // Désactiver CSRF — inutile pour une API REST stateless
-                // Sans ce disable, les POST retournent 403 même sans auth
                 .csrf(AbstractHttpConfigurer::disable)
 
                 // Désactiver les headers de frame (non nécessaire mais propre)
@@ -64,5 +79,28 @@ public class SecurityConfig {
          */
 
         return http.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        List<String> origins = corsProperties.getAllowedOrigins();
+
+        if (origins.isEmpty()) {
+            log.warn("Aucune origine CORS configurée — toutes les origines cross-origin seront bloquées");
+        } else {
+            log.info("CORS — origines autorisées : {}", origins);
+        }
+
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(origins);
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Requested-With"));
+        config.setExposedHeaders(List.of("Content-Disposition"));
+        config.setAllowCredentials(false);
+        config.setMaxAge(3600L);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", config);
+        return source;
     }
 }

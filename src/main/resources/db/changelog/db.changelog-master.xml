@@ -13,5 +13,6 @@
 
     <include file="db/changelog/migrations/20250513_001_create_sim_simulation.xml"/>
     <include file="db/changelog/migrations/20250513_002_create_sim_prospect.xml"/>
+    <include file="db/changelog/migrations/20250520_003_salaire_optionnel.xml"/>
 
 </databaseChangeLog>

@@ -162,4 +162,5 @@ volumes:
 # ============================================================
 networks:
   digicred-network:
+    name: digicred-network
     driver: bridge

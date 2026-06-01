@@ -40,3 +40,9 @@ middleware:
 # Anti-spam
 antispam:
   max-envois-par-heure: 3
+
+# CORS — origines autorisées en test
+cors:
+  allowed-origins:
+    - http://localhost:4200
+    - https://localhost:4200
