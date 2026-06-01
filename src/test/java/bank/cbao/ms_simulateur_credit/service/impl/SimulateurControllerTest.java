@@ -70,10 +70,10 @@ class SimulateurControllerTest {
         @DisplayName("HTTP 200 avec résultat valide")
         void devraitRetourner200AvecResultat() throws Exception {
             // Given
-            when(simulateurService.calculer(any())).thenReturn(buildResultatMock());
+            when(simulateurService.calculerEcheance(any())).thenReturn(buildResultatMock());
 
             // When & Then
-            mockMvc.perform(post("/api/v1/simulations/calculer")
+            mockMvc.perform(post("/api/v1/simulations/calculer-echeance")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(buildRequestValide())))
                     .andExpect(status().isOk())
@@ -88,12 +88,12 @@ class SimulateurControllerTest {
         @DisplayName("HTTP 422 si validation métier échoue")
         void devraitRetourner422SiValidationMetierEchoue() throws Exception {
             // Given
-            when(simulateurService.calculer(any()))
+            when(simulateurService.calculerEcheance(any()))
                     .thenThrow(new ValidationMetierException(
                             "montant", "Le montant dépasse le plafond autorisé de 50 000 000 FCFA"));
 
             // When & Then
-            mockMvc.perform(post("/api/v1/simulations/calculer")
+            mockMvc.perform(post("/api/v1/simulations/calculer-echeance")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(buildRequestValide())))
                     .andExpect(status().isUnprocessableEntity())
@@ -106,18 +106,18 @@ class SimulateurControllerTest {
         @WithMockUser
         @DisplayName("HTTP 400 si payload incomplet (Bean Validation)")
         void devraitRetourner400SiPayloadIncomplet() throws Exception {
-            // Given : payload sans montant
+            // Given : payload sans duree_mois (@NotNull)
             String payloadIncomplet = """
                 {
                     "code_pays": "SN",
                     "produit_code": "CRED_CONSO_SN",
-                    "duree_mois": 24,
+                    "montant": 2000000,
                     "taux": 8.0
                 }
                 """;
 
             // When & Then
-            mockMvc.perform(post("/api/v1/simulations/calculer")
+            mockMvc.perform(post("/api/v1/simulations/calculer-echeance")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(payloadIncomplet))
                     .andExpect(status().isBadRequest())
@@ -130,13 +130,119 @@ class SimulateurControllerTest {
         @DisplayName("HTTP 503 si paramétrage indisponible")
         void devraitRetourner503SiParametrageIndisponible() throws Exception {
             // Given
-            when(simulateurService.calculer(any()))
+            when(simulateurService.calculerEcheance(any()))
                     .thenThrow(new ParametrageIndisponibleException("SN", "CRED_CONSO_SN"));
 
             // When & Then
-            mockMvc.perform(post("/api/v1/simulations/calculer")
+            mockMvc.perform(post("/api/v1/simulations/calculer-echeance")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(buildRequestValide())))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.code").value("PARAMETRAGE_INDISPONIBLE"));
+        }
+    }
+
+    // =========================================================
+    // POST /api/v1/simulations/calculer-capacite-emprunt
+    // =========================================================
+
+    @Nested
+    @DisplayName("POST /calculer-capacite-emprunt")
+    class CalculerCapaciteEmpruntTests {
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 200 avec résultat valide")
+        void devraitRetourner200AvecResultat() throws Exception {
+            // Given
+            when(simulateurService.calculerCapaciteEmprunt(any()))
+                    .thenReturn(buildResultatMock());
+
+            // When & Then
+            mockMvc.perform(post("/api/v1/simulations/calculer-capacite-emprunt")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(buildRequestCapacite())))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(jsonPath("$.montant_echeance").value(91245.67))
+                    .andExpect(jsonPath("$.alerte_endettement").value(false))
+                    .andExpect(jsonPath("$.tableau_amortissement").isArray());
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 400 si payload incomplet — duree_mois manquant (@NotNull)")
+        void devraitRetourner400SiPayloadIncomplet() throws Exception {
+            // Given : payload sans duree_mois (@NotNull)
+            String payloadIncomplet = """
+                {
+                    "code_pays": "SN",
+                    "produit_code": "CRED_CONSO_SN",
+                    "mensualite": 91246,
+                    "taux": 8.0
+                }
+                """;
+
+            // When & Then
+            mockMvc.perform(post("/api/v1/simulations/calculer-capacite-emprunt")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payloadIncomplet))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                    .andExpect(jsonPath("$.errors").isArray());
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 400 si mensualite = 0")
+        void devraitRetourner400SiMensualiteZero() throws Exception {
+            String payload = """
+                {
+                    "code_pays": "SN",
+                    "produit_code": "CRED_CONSO_SN",
+                    "mensualite": 0,
+                    "duree_mois": 24,
+                    "taux": 8.0
+                }
+                """;
+
+            mockMvc.perform(post("/api/v1/simulations/calculer-capacite-emprunt")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 422 si validation métier échoue (durée hors bornes)")
+        void devraitRetourner422SiValidationMetierEchoue() throws Exception {
+            // Given
+            when(simulateurService.calculerCapaciteEmprunt(any()))
+                    .thenThrow(new ValidationMetierException(
+                            "duree_mois", "La durée maximale est de 84 mois"));
+
+            // When & Then
+            mockMvc.perform(post("/api/v1/simulations/calculer-capacite-emprunt")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(buildRequestCapacite())))
+                    .andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                    .andExpect(jsonPath("$.errors[0].champ").value("duree_mois"));
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 503 si paramétrage indisponible")
+        void devraitRetourner503SiParametrageIndisponible() throws Exception {
+            // Given
+            when(simulateurService.calculerCapaciteEmprunt(any()))
+                    .thenThrow(new ParametrageIndisponibleException("SN", "CRED_CONSO_SN"));
+
+            // When & Then
+            mockMvc.perform(post("/api/v1/simulations/calculer-capacite-emprunt")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(buildRequestCapacite())))
                     .andExpect(status().isServiceUnavailable())
                     .andExpect(jsonPath("$.code").value("PARAMETRAGE_INDISPONIBLE"));
         }
@@ -328,10 +434,10 @@ class SimulateurControllerTest {
         @WithMockUser
         @DisplayName("HTTP 503 si erreur BDD lors du traitement")
         void devraitRetourner503SiErreurBdd() throws Exception {
-            when(simulateurService.calculer(any()))
+            when(simulateurService.calculerEcheance(any()))
                     .thenThrow(new DataAccessResourceFailureException("BDD indisponible"));
 
-            mockMvc.perform(post("/api/v1/simulations/calculer")
+            mockMvc.perform(post("/api/v1/simulations/calculer-echeance")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(buildRequestValide())))
                     .andExpect(status().isServiceUnavailable())
@@ -371,6 +477,14 @@ class SimulateurControllerTest {
         return SimulationRequestDTO.builder()
                 .codePays("SN").produitCode("CRED_CONSO_SN")
                 .montant(new BigDecimal("2000000")).dureeMois(24)
+                .taux(new BigDecimal("8.0")).salaire(new BigDecimal("350000"))
+                .build();
+    }
+
+    private SimulationRequestDTO buildRequestCapacite() {
+        return SimulationRequestDTO.builder()
+                .codePays("SN").produitCode("CRED_CONSO_SN")
+                .mensualite(new BigDecimal("91246")).dureeMois(24)
                 .taux(new BigDecimal("8.0")).salaire(new BigDecimal("350000"))
                 .build();
     }

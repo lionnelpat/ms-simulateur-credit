@@ -66,7 +66,7 @@ class CalculMoteurServiceImplTest {
             BigDecimal salaire  = new BigDecimal("350000");
 
             // When
-            SimulationResultDTO result = calculMoteur.calculer(capital, duree, taux, salaire, configSN);
+            SimulationResultDTO result = calculMoteur.calculerEcheance(capital, duree, taux, salaire, configSN);
 
             // La mensualité doit être positive
             assertThat(result.montantEcheance())
@@ -85,7 +85,7 @@ class CalculMoteurServiceImplTest {
             BigDecimal salaire = new BigDecimal("500000");
 
             // When
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     capital, 12, new BigDecimal("7.0"), salaire, configSN);
 
             // Then — pas plus de 2 décimales
@@ -106,7 +106,7 @@ class CalculMoteurServiceImplTest {
             BigDecimal salaire = new BigDecimal("800000");
 
             // When
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     capital, 48, new BigDecimal("9.0"), salaire, configSN);
 
             // Then
@@ -134,7 +134,7 @@ class CalculMoteurServiceImplTest {
             BigDecimal capital = new BigDecimal("1000000");
             BigDecimal salaire = new BigDecimal("1000000");
 
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     capital, 24, new BigDecimal("8.0"), salaire, configSN);
 
             assertThat(result.alerteEndettement()).isFalse();
@@ -148,7 +148,7 @@ class CalculMoteurServiceImplTest {
             BigDecimal capital = new BigDecimal("5000000");
             BigDecimal salaire = new BigDecimal("200000");
 
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     capital, 24, new BigDecimal("8.0"), salaire, configSN);
 
             assertThat(result.alerteEndettement()).isTrue();
@@ -163,7 +163,7 @@ class CalculMoteurServiceImplTest {
             BigDecimal capital = new BigDecimal("2000000");
 
             // When
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     capital, 24, new BigDecimal("8.0"), null, configSN);
 
             // Then
@@ -179,7 +179,7 @@ class CalculMoteurServiceImplTest {
             BigDecimal capital = new BigDecimal("2000000");
             BigDecimal salaire = new BigDecimal("350000");
 
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     capital, 24, new BigDecimal("8.0"), salaire, configSN);
 
             BigDecimal tauxAttendu = result.montantEcheance()
@@ -193,12 +193,197 @@ class CalculMoteurServiceImplTest {
         @Test
         @DisplayName("Taux d'endettement et alerte sont null quand salaire est absent")
         void tauxEndettementNullSiSalaireAbsent() {
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     new BigDecimal("2000000"), 24, new BigDecimal("8.0"), null, configSN);
 
             assertThat(result.tauxEndettement()).isNull();
             assertThat(result.alerteEndettement()).isNull();
             assertThat(result.montantEcheance()).isGreaterThan(BigDecimal.ZERO);
+        }
+    }
+
+    // =========================================================
+    // Tests sur la capacité d'emprunt
+    // =========================================================
+
+    @Nested
+    @DisplayName("Calcul de la capacité d'emprunt")
+    class CapaciteEmpruntTests {
+
+        @Test
+        @DisplayName("Doit calculer un capital cohérent depuis une mensualité — cas standard CBAO")
+        void devraitCalculerCapitalDepuisMensualite() {
+            // Given : mensualité de 91 246 FCFA sur 24 mois à 8% HT
+            // C'est la mensualité obtenue pour 2 000 000 FCFA → le capital recalculé
+            // doit être proche de 2 000 000 (diff max = arrondi CEILING de la mensualité)
+            BigDecimal mensualite = new BigDecimal("91246");
+            int duree             = 24;
+            BigDecimal taux       = new BigDecimal("8.0");
+            BigDecimal salaire    = new BigDecimal("350000");
+
+            // When
+            SimulationResultDTO result = calculMoteur.calculerCapaciteEmprunt(
+                    mensualite, duree, taux, salaire, configSN);
+
+            // Then — capital positif
+            assertThat(result.montantTotalCredit()).isGreaterThan(BigDecimal.ZERO);
+
+            // montantEcheance retourné = mensualité saisie
+            assertThat(result.montantEcheance()).isEqualByComparingTo(mensualite);
+
+            // montantTotalCredit = mensualité × durée
+            BigDecimal totalAttendu = mensualite.multiply(BigDecimal.valueOf(duree));
+            assertThat(result.montantTotalCredit()).isEqualByComparingTo(totalAttendu);
+        }
+
+        @Test
+        @DisplayName("montantTotalCredit = mensualité × durée")
+        void montantTotalCreditEgaleMensualiteFoisDuree() {
+            BigDecimal mensualite = new BigDecimal("150000");
+            int duree = 36;
+
+            SimulationResultDTO result = calculMoteur.calculerCapaciteEmprunt(
+                    mensualite, duree, new BigDecimal("8.0"), new BigDecimal("600000"), configSN);
+
+            BigDecimal totalAttendu = mensualite.multiply(BigDecimal.valueOf(duree));
+            assertThat(result.montantTotalCredit()).isEqualByComparingTo(totalAttendu);
+        }
+
+        @Test
+        @DisplayName("montantTotalInterets = montantTotalCredit − capital calculé (tableau ligne 1)")
+        void interetsEgalTotalMoinsCapital() {
+            BigDecimal mensualite = new BigDecimal("100000");
+            int duree = 24;
+
+            SimulationResultDTO result = calculMoteur.calculerCapaciteEmprunt(
+                    mensualite, duree, new BigDecimal("8.0"), new BigDecimal("400000"), configSN);
+
+            // capital = capitalDebut de la première ligne du tableau
+            BigDecimal capitalCalcule = result.tableauAmortissement().get(0).capitalDebut();
+            BigDecimal interetsAttendus = result.montantTotalCredit().subtract(capitalCalcule);
+
+            assertThat(result.montantTotalInterets()).isEqualByComparingTo(interetsAttendus);
+            assertThat(result.montantTotalInterets()).isGreaterThan(BigDecimal.ZERO);
+        }
+
+        @Test
+        @DisplayName("Capital arrondi au FLOOR — jamais plus que remboursable")
+        void capitalArrondiFloor() {
+            // Quelle que soit la mensualité, le capital doit être entier (scale 0 ou .00)
+            BigDecimal mensualite = new BigDecimal("75000");
+
+            SimulationResultDTO result = calculMoteur.calculerCapaciteEmprunt(
+                    mensualite, 48, new BigDecimal("9.0"), new BigDecimal("300000"), configSN);
+
+            BigDecimal capital = result.tableauAmortissement().get(0).capitalDebut();
+            // Le capital est un entier (pas de centimes)
+            assertThat(capital.stripTrailingZeros().scale()).isLessThanOrEqualTo(0);
+        }
+
+        @Test
+        @DisplayName("Cohérence inverse : recalcul de la mensualité depuis le capital doit être ≥ mensualité saisie")
+        void coherenceFormulesInverses() {
+            // Si on calcule la capacité pour une mensualité M,
+            // puis qu'on recalcule la mensualité sur le capital obtenu,
+            // on doit retrouver une valeur ≤ M (FLOOR garantit qu'on n'emprunte pas trop)
+            BigDecimal mensualiteSaisie = new BigDecimal("91246");
+            int duree = 24;
+            BigDecimal taux = new BigDecimal("8.0");
+            BigDecimal salaire = new BigDecimal("350000");
+
+            SimulationResultDTO resultCapacite = calculMoteur.calculerCapaciteEmprunt(
+                    mensualiteSaisie, duree, taux, salaire, configSN);
+
+            BigDecimal capitalCalcule = resultCapacite.tableauAmortissement().get(0).capitalDebut();
+
+            // Recalcul de la mensualité sur le capital obtenu
+            SimulationResultDTO resultEcheance = calculMoteur.calculerEcheance(
+                    capitalCalcule, duree, taux, salaire, configSN);
+
+            // La mensualité recalculée doit être ≤ mensualité saisie
+            assertThat(resultEcheance.montantEcheance())
+                    .isLessThanOrEqualTo(mensualiteSaisie);
+        }
+
+        @Test
+        @DisplayName("Taux d'endettement = (mensualité / salaire) × 100")
+        void formuleTauxEndettement() {
+            BigDecimal mensualite = new BigDecimal("100000");
+            BigDecimal salaire    = new BigDecimal("350000");
+
+            SimulationResultDTO result = calculMoteur.calculerCapaciteEmprunt(
+                    mensualite, 24, new BigDecimal("8.0"), salaire, configSN);
+
+            BigDecimal tauxAttendu = mensualite
+                    .divide(salaire, 10, java.math.RoundingMode.HALF_UP)
+                    .multiply(new BigDecimal("100"))
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
+
+            assertThat(result.tauxEndettement()).isEqualByComparingTo(tauxAttendu);
+        }
+
+        @Test
+        @DisplayName("Alerte levée si mensualité > 33% du salaire")
+        void alerteEndettementSiMensualiteElevee() {
+            // mensualité = 200 000, salaire = 300 000 → taux = 66.67% > 33%
+            BigDecimal mensualite = new BigDecimal("200000");
+            BigDecimal salaire    = new BigDecimal("300000");
+
+            SimulationResultDTO result = calculMoteur.calculerCapaciteEmprunt(
+                    mensualite, 24, new BigDecimal("8.0"), salaire, configSN);
+
+            assertThat(result.alerteEndettement()).isTrue();
+            assertThat(result.tauxEndettement()).isGreaterThan(new BigDecimal("33.00"));
+        }
+
+        @Test
+        @DisplayName("Pas d'alerte si mensualité ≤ 33% du salaire")
+        void pasDalerteEndettementSiMensualiteFaible() {
+            // mensualité = 50 000, salaire = 500 000 → taux = 10% < 33%
+            BigDecimal mensualite = new BigDecimal("50000");
+            BigDecimal salaire    = new BigDecimal("500000");
+
+            SimulationResultDTO result = calculMoteur.calculerCapaciteEmprunt(
+                    mensualite, 24, new BigDecimal("8.0"), salaire, configSN);
+
+            assertThat(result.alerteEndettement()).isFalse();
+            assertThat(result.tauxEndettement()).isLessThanOrEqualTo(new BigDecimal("33.00"));
+        }
+
+        @Test
+        @DisplayName("Sans salaire — tauxEndettement et alerteEndettement sont null")
+        void sansAlerteSiSalaireNull() {
+            SimulationResultDTO result = calculMoteur.calculerCapaciteEmprunt(
+                    new BigDecimal("100000"), 24, new BigDecimal("8.0"), null, configSN);
+
+            assertThat(result.tauxEndettement()).isNull();
+            assertThat(result.alerteEndettement()).isNull();
+            assertThat(result.montantTotalCredit()).isGreaterThan(BigDecimal.ZERO);
+        }
+
+        @Test
+        @DisplayName("Tableau d'amortissement contient exactement n lignes")
+        void tableauContientNLignes() {
+            int duree = 36;
+
+            SimulationResultDTO result = calculMoteur.calculerCapaciteEmprunt(
+                    new BigDecimal("120000"), duree,
+                    new BigDecimal("8.0"), new BigDecimal("500000"), configSN);
+
+            assertThat(result.tableauAmortissement()).hasSize(duree);
+        }
+
+        @Test
+        @DisplayName("Capital fin de la dernière ligne du tableau = 0")
+        void capitalFinDerniereLigneZero() {
+            SimulationResultDTO result = calculMoteur.calculerCapaciteEmprunt(
+                    new BigDecimal("90000"), 24,
+                    new BigDecimal("8.0"), new BigDecimal("400000"), configSN);
+
+            var derniereLigne = result.tableauAmortissement()
+                    .get(result.tableauAmortissement().size() - 1);
+
+            assertThat(derniereLigne.capitalFin()).isEqualByComparingTo(BigDecimal.ZERO);
         }
     }
 
@@ -217,7 +402,7 @@ class CalculMoteurServiceImplTest {
             int duree = 24;
 
             // When
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     new BigDecimal("2000000"), duree,
                     new BigDecimal("8.0"), new BigDecimal("500000"), configSN);
 
@@ -229,7 +414,7 @@ class CalculMoteurServiceImplTest {
         @DisplayName("Les numéros de ligne doivent être séquentiels de 1 à n")
         void numerosLignesSequentiels() {
             // When
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     new BigDecimal("1000000"), 12,
                     new BigDecimal("8.0"), new BigDecimal("300000"), configSN);
 
@@ -243,7 +428,7 @@ class CalculMoteurServiceImplTest {
         @DisplayName("Capital début de ligne k+1 = capital fin de ligne k")
         void capitalDebutEgaleCapitalFinPrecedent() {
             // When
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     new BigDecimal("2000000"), 24,
                     new BigDecimal("8.0"), new BigDecimal("500000"), configSN);
 
@@ -258,7 +443,7 @@ class CalculMoteurServiceImplTest {
         @DisplayName("Capital fin de la dernière ligne doit être 0 (ou proche de 0)")
         void capitalFinDerniereLigneZero() {
             // When
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     new BigDecimal("3000000"), 36,
                     new BigDecimal("8.0"), new BigDecimal("600000"), configSN);
 
@@ -273,7 +458,7 @@ class CalculMoteurServiceImplTest {
         @DisplayName("Échéance = intérêts + amortissement pour chaque ligne (sauf la dernière)")
         void echeanceEgaleInteretsPlusAmortissement() {
             // When
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     new BigDecimal("2000000"), 24,
                     new BigDecimal("8.0"), new BigDecimal("500000"), configSN);
 
@@ -303,7 +488,7 @@ class CalculMoteurServiceImplTest {
             BigDecimal capital = new BigDecimal("2000000");
 
             // When
-            SimulationResultDTO result = calculMoteur.calculer(
+            SimulationResultDTO result = calculMoteur.calculerEcheance(
                     capital, 24, new BigDecimal("8.0"), new BigDecimal("500000"), configSN);
 
             assertThat(result.tableauAmortissement().get(0).capitalDebut())

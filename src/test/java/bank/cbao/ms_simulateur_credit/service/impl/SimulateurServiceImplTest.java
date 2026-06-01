@@ -92,18 +92,18 @@ class SimulateurServiceImplTest {
             // Given
             when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
                     .thenReturn(configSN);
-            when(calculMoteurService.calculer(any(), anyInt(), any(), any(), any()))
+            when(calculMoteurService.calculerEcheance(any(), anyInt(), any(), any(), any()))
                     .thenReturn(resultatMock);
 
             // When
-            SimulationResultDTO result = simulateurService.calculer(requestValide);
+            SimulationResultDTO result = simulateurService.calculerEcheance(requestValide);
 
             // Then
             assertThat(result).isNotNull();
             assertThat(result.montantEcheance())
                     .isEqualByComparingTo("91245.67");
             verify(calculMoteurService, times(1))
-                    .calculer(any(), anyInt(), any(), any(), any());
+                    .calculerEcheance(any(), anyInt(), any(), any(), any());
         }
 
         @Test
@@ -120,11 +120,11 @@ class SimulateurServiceImplTest {
                     .build();
 
             // When & Then
-            assertThatThrownBy(() -> simulateurService.calculer(requestInconnue))
+            assertThatThrownBy(() -> simulateurService.calculerEcheance(requestInconnue))
                     .isInstanceOf(ParametrageIndisponibleException.class);
 
             verify(calculMoteurService, never())
-                    .calculer(any(), anyInt(), any(), any(), any());
+                    .calculerEcheance(any(), anyInt(), any(), any(), any());
         }
 
         @Test
@@ -142,7 +142,7 @@ class SimulateurServiceImplTest {
                     .build();
 
             // When & Then
-            assertThatThrownBy(() -> simulateurService.calculer(request))
+            assertThatThrownBy(() -> simulateurService.calculerEcheance(request))
                     .isInstanceOf(ValidationMetierException.class)
                     .satisfies(ex -> {
                         ValidationMetierException vex = (ValidationMetierException) ex;
@@ -166,7 +166,7 @@ class SimulateurServiceImplTest {
                     .build();
 
             // When & Then
-            assertThatThrownBy(() -> simulateurService.calculer(request))
+            assertThatThrownBy(() -> simulateurService.calculerEcheance(request))
                     .isInstanceOf(ValidationMetierException.class)
                     .satisfies(ex -> {
                         ValidationMetierException vex = (ValidationMetierException) ex;
@@ -190,7 +190,7 @@ class SimulateurServiceImplTest {
                     .build();
 
             // When & Then
-            assertThatThrownBy(() -> simulateurService.calculer(request))
+            assertThatThrownBy(() -> simulateurService.calculerEcheance(request))
                     .isInstanceOf(ValidationMetierException.class)
                     .satisfies(ex -> {
                         ValidationMetierException vex = (ValidationMetierException) ex;
@@ -214,12 +214,159 @@ class SimulateurServiceImplTest {
                     .build();
 
             // When & Then
-            assertThatThrownBy(() -> simulateurService.calculer(request))
+            assertThatThrownBy(() -> simulateurService.calculerEcheance(request))
                     .isInstanceOf(ValidationMetierException.class)
                     .satisfies(ex -> {
                         ValidationMetierException vex = (ValidationMetierException) ex;
                         assertThat(vex.getErreurs()).hasSizeGreaterThanOrEqualTo(2);
                     });
+        }
+    }
+
+    // =========================================================
+    // Tests calculerCapaciteEmprunt()
+    // =========================================================
+
+    @Nested
+    @DisplayName("calculerCapaciteEmprunt()")
+    class CalculerCapaciteEmpruntTests {
+
+        @Test
+        @DisplayName("Doit retourner un résultat quand les paramètres sont valides")
+        void devraitCalculerAvecMensualiteValide() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+            when(calculMoteurService.calculerCapaciteEmprunt(any(), anyInt(), any(), any(), any()))
+                    .thenReturn(resultatMock);
+
+            SimulationRequestDTO request = buildRequestCapacite();
+
+            // When
+            SimulationResultDTO result = simulateurService.calculerCapaciteEmprunt(request);
+
+            // Then
+            assertThat(result).isNotNull();
+            assertThat(result.montantEcheance()).isEqualByComparingTo("91245.67");
+            verify(calculMoteurService, times(1))
+                    .calculerCapaciteEmprunt(any(), anyInt(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Doit déléguer la mensualité au moteur de calcul")
+        void devraitPasserMensualiteAuMoteur() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+            when(calculMoteurService.calculerCapaciteEmprunt(any(), anyInt(), any(), any(), any()))
+                    .thenReturn(resultatMock);
+
+            BigDecimal mensualiteAttendue = new BigDecimal("91246");
+            SimulationRequestDTO request = SimulationRequestDTO.builder()
+                    .codePays("SN").produitCode("CRED_CONSO_SN")
+                    .mensualite(mensualiteAttendue)
+                    .dureeMois(24).taux(new BigDecimal("8.0"))
+                    .salaire(new BigDecimal("350000"))
+                    .build();
+
+            // When
+            simulateurService.calculerCapaciteEmprunt(request);
+
+            // Then — le moteur est appelé avec la bonne mensualité
+            verify(calculMoteurService).calculerCapaciteEmprunt(
+                    org.mockito.ArgumentMatchers.eq(mensualiteAttendue),
+                    anyInt(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Doit lever ParametrageIndisponibleException si produit introuvable")
+        void devraitLeverExceptionSiProduitIntrouvable() {
+            // Given
+            when(parametrageService.getParametresProduit(any(), any()))
+                    .thenThrow(new ParametrageIndisponibleException("SN", "CRED_INEXISTANT"));
+
+            SimulationRequestDTO request = SimulationRequestDTO.builder()
+                    .codePays("SN").produitCode("CRED_INEXISTANT")
+                    .mensualite(new BigDecimal("91246")).dureeMois(24)
+                    .taux(new BigDecimal("8.0")).salaire(new BigDecimal("350000"))
+                    .build();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.calculerCapaciteEmprunt(request))
+                    .isInstanceOf(ParametrageIndisponibleException.class);
+
+            verify(calculMoteurService, never())
+                    .calculerCapaciteEmprunt(any(), anyInt(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Doit lever ValidationMetierException si durée hors bornes")
+        void devraitLeverExceptionSiDureeHorsBornes() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+
+            SimulationRequestDTO request = SimulationRequestDTO.builder()
+                    .codePays("SN").produitCode("CRED_CONSO_SN")
+                    .mensualite(new BigDecimal("91246"))
+                    .dureeMois(120).taux(new BigDecimal("8.0"))
+                    .salaire(new BigDecimal("350000"))
+                    .build();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.calculerCapaciteEmprunt(request))
+                    .isInstanceOf(ValidationMetierException.class)
+                    .satisfies(ex -> {
+                        ValidationMetierException vex = (ValidationMetierException) ex;
+                        assertThat(vex.getErreurs().get(0).champ()).isEqualTo("duree_mois");
+                    });
+
+            verify(calculMoteurService, never())
+                    .calculerCapaciteEmprunt(any(), anyInt(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Doit lever ValidationMetierException si taux dépasse le taux d'usure")
+        void devraitLeverExceptionSiTauxUsure() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+
+            SimulationRequestDTO request = SimulationRequestDTO.builder()
+                    .codePays("SN").produitCode("CRED_CONSO_SN")
+                    .mensualite(new BigDecimal("91246"))
+                    .dureeMois(24).taux(new BigDecimal("20.0"))
+                    .salaire(new BigDecimal("350000"))
+                    .build();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.calculerCapaciteEmprunt(request))
+                    .isInstanceOf(ValidationMetierException.class)
+                    .satisfies(ex -> {
+                        ValidationMetierException vex = (ValidationMetierException) ex;
+                        assertThat(vex.getErreurs().get(0).champ()).isEqualTo("taux");
+                    });
+        }
+
+        @Test
+        @DisplayName("Le moteur n'est jamais appelé si la validation métier échoue")
+        void moteurNonAppeleSiValidationEchoue() {
+            // Given — durée invalide (120 > 84 mois max)
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+
+            SimulationRequestDTO request = SimulationRequestDTO.builder()
+                    .codePays("SN").produitCode("CRED_CONSO_SN")
+                    .mensualite(new BigDecimal("91246"))
+                    .dureeMois(120).taux(new BigDecimal("8.0"))
+                    .build();
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.calculerCapaciteEmprunt(request))
+                    .isInstanceOf(ValidationMetierException.class);
+
+            verify(calculMoteurService, never())
+                    .calculerCapaciteEmprunt(any(), anyInt(), any(), any(), any());
         }
     }
 
@@ -237,7 +384,7 @@ class SimulateurServiceImplTest {
             // Given
             when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
                     .thenReturn(configSN);
-            when(calculMoteurService.calculer(any(), anyInt(), any(), any(), any()))
+            when(calculMoteurService.calculerEcheance(any(), anyInt(), any(), any(), any()))
                     .thenReturn(resultatMock);
 
             SimSimulation simulationSaved = new SimSimulation();
@@ -296,7 +443,7 @@ class SimulateurServiceImplTest {
             // Given
             when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
                     .thenReturn(configSN);
-            when(calculMoteurService.calculer(any(), anyInt(), any(), any(), any()))
+            when(calculMoteurService.calculerEcheance(any(), anyInt(), any(), any(), any()))
                     .thenReturn(resultatMock);
             when(emailTemplateService.construireEmailSimulation(
                     anyString(), anyString(), any(), any()))
@@ -326,7 +473,7 @@ class SimulateurServiceImplTest {
             // Given
             when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
                     .thenReturn(configSN);
-            when(calculMoteurService.calculer(any(), anyInt(), any(), any(), any()))
+            when(calculMoteurService.calculerEcheance(any(), anyInt(), any(), any(), any()))
                     .thenReturn(resultatMock);
             when(emailTemplateService.construireEmailSimulation(
                     anyString(), anyString(), any(), any()))
@@ -359,7 +506,7 @@ class SimulateurServiceImplTest {
                     .construireEmailSimulation(any(), any(), any(), any());
             verify(emailService, never()).envoyer(any());
             verify(calculMoteurService, never())
-                    .calculer(any(), anyInt(), any(), any(), any());
+                    .calculerEcheance(any(), anyInt(), any(), any(), any());
         }
 
         @Test
@@ -434,6 +581,14 @@ class SimulateurServiceImplTest {
         return SimulationRequestDTO.builder()
                 .codePays("SN").produitCode("CRED_CONSO_SN")
                 .montant(new BigDecimal("2000000")).dureeMois(24)
+                .taux(new BigDecimal("8.0")).salaire(new BigDecimal("350000"))
+                .build();
+    }
+
+    private SimulationRequestDTO buildRequestCapacite() {
+        return SimulationRequestDTO.builder()
+                .codePays("SN").produitCode("CRED_CONSO_SN")
+                .mensualite(new BigDecimal("91246")).dureeMois(24)
                 .taux(new BigDecimal("8.0")).salaire(new BigDecimal("350000"))
                 .build();
     }
