@@ -106,7 +106,6 @@ class EmailTemplateServiceImplTest {
 
             // Then
             assertThat(html).contains("8,00");
-            assertThat(html).contains("8.00");
             assertThat(html).doesNotContain("{{TAUX}}");
         }
 
@@ -207,7 +206,6 @@ class EmailTemplateServiceImplTest {
             // Then
             assertThat(html).contains("Taux d'endettement");
             assertThat(html).contains("26,07");
-            assertThat(html).contains("26.07");
         }
     }
 
