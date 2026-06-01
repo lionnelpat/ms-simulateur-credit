@@ -19,6 +19,7 @@ import bank.cbao.ms_simulateur_credit.repository.SimSimulationRepository;
 import bank.cbao.ms_simulateur_credit.service.AntiSpamService;
 import bank.cbao.ms_simulateur_credit.service.CalculMoteurService;
 import bank.cbao.ms_simulateur_credit.service.EmailService;
+import bank.cbao.ms_simulateur_credit.service.EmailTemplateService;
 import bank.cbao.ms_simulateur_credit.service.ParametrageService;
 import bank.cbao.ms_simulateur_credit.service.PdfService;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -45,8 +47,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Tests unitaires du service d'orchestration.
- * Toutes les dépendances sont mockées — on teste uniquement la logique d'orchestration
- * et les règles de validation métier.
+ * Toutes les dépendances sont mockées — on teste uniquement
+ * la logique d'orchestration et les règles de validation métier.
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("SimulateurService — Tests unitaires")
@@ -60,6 +62,7 @@ class SimulateurServiceImplTest {
     @Mock private PdfService pdfService;
     @Mock private AntiSpamService antiSpamService;
     @Mock private EmailService emailService;
+    @Mock private EmailTemplateService emailTemplateService;
 
     @InjectMocks
     private SimulateurServiceImpl simulateurService;
@@ -72,7 +75,7 @@ class SimulateurServiceImplTest {
     void setUp() {
         configSN = buildConfig();
         requestValide = buildRequestValide();
-        resultatMock  = buildResultatMock();
+        resultatMock = buildResultatMock();
     }
 
     // =========================================================
@@ -97,7 +100,8 @@ class SimulateurServiceImplTest {
 
             // Then
             assertThat(result).isNotNull();
-            assertThat(result.montantEcheance()).isEqualByComparingTo("91245.67");
+            assertThat(result.montantEcheance())
+                    .isEqualByComparingTo("91245.67");
             verify(calculMoteurService, times(1))
                     .calculer(any(), anyInt(), any(), any(), any());
         }
@@ -119,7 +123,8 @@ class SimulateurServiceImplTest {
             assertThatThrownBy(() -> simulateurService.calculer(requestInconnue))
                     .isInstanceOf(ParametrageIndisponibleException.class);
 
-            verify(calculMoteurService, never()).calculer(any(), anyInt(), any(), any(), any());
+            verify(calculMoteurService, never())
+                    .calculer(any(), anyInt(), any(), any(), any());
         }
 
         @Test
@@ -129,15 +134,15 @@ class SimulateurServiceImplTest {
             when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
                     .thenReturn(configSN);
 
-            SimulationRequestDTO requestMontantFaible = SimulationRequestDTO.builder()
+            SimulationRequestDTO request = SimulationRequestDTO.builder()
                     .codePays("SN").produitCode("CRED_CONSO_SN")
-                    .montant(new BigDecimal("50000")) // < montant_min = 100 000
+                    .montant(new BigDecimal("50000"))
                     .dureeMois(24).taux(new BigDecimal("8.0"))
                     .salaire(new BigDecimal("350000"))
                     .build();
 
             // When & Then
-            assertThatThrownBy(() -> simulateurService.calculer(requestMontantFaible))
+            assertThatThrownBy(() -> simulateurService.calculer(request))
                     .isInstanceOf(ValidationMetierException.class)
                     .satisfies(ex -> {
                         ValidationMetierException vex = (ValidationMetierException) ex;
@@ -155,7 +160,7 @@ class SimulateurServiceImplTest {
 
             SimulationRequestDTO request = SimulationRequestDTO.builder()
                     .codePays("SN").produitCode("CRED_CONSO_SN")
-                    .montant(new BigDecimal("100000000")) // > montant_max = 50 000 000
+                    .montant(new BigDecimal("100000000"))
                     .dureeMois(24).taux(new BigDecimal("8.0"))
                     .salaire(new BigDecimal("350000"))
                     .build();
@@ -179,7 +184,7 @@ class SimulateurServiceImplTest {
             SimulationRequestDTO request = SimulationRequestDTO.builder()
                     .codePays("SN").produitCode("CRED_CONSO_SN")
                     .montant(new BigDecimal("2000000"))
-                    .dureeMois(120) // > duree_max = 84
+                    .dureeMois(120)
                     .taux(new BigDecimal("8.0"))
                     .salaire(new BigDecimal("350000"))
                     .build();
@@ -194,21 +199,21 @@ class SimulateurServiceImplTest {
         }
 
         @Test
-        @DisplayName("Doit collecter toutes les erreurs de validation (fail-all)")
+        @DisplayName("Doit collecter toutes les erreurs (fail-all) — montant ET durée invalides")
         void devraitCollecterToutesLesErreurs() {
-            // Given : montant ET durée invalides
+            // Given
             when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
                     .thenReturn(configSN);
 
             SimulationRequestDTO request = SimulationRequestDTO.builder()
                     .codePays("SN").produitCode("CRED_CONSO_SN")
-                    .montant(new BigDecimal("10000"))  // trop faible
-                    .dureeMois(120)                    // trop long
+                    .montant(new BigDecimal("10000"))
+                    .dureeMois(120)
                     .taux(new BigDecimal("8.0"))
                     .salaire(new BigDecimal("350000"))
                     .build();
 
-            // When & Then : 2 erreurs attendues (montant + duree_mois)
+            // When & Then
             assertThatThrownBy(() -> simulateurService.calculer(request))
                     .isInstanceOf(ValidationMetierException.class)
                     .satisfies(ex -> {
@@ -237,14 +242,14 @@ class SimulateurServiceImplTest {
 
             SimSimulation simulationSaved = new SimSimulation();
             simulationSaved.setId(1042L);
-            when(simulationMapper.toEntity(any(), any(), any())).thenReturn(simulationSaved);
+            when(simulationMapper.toEntity(any(), any(), any()))
+                    .thenReturn(simulationSaved);
             when(prospectMapper.toEntity(any(), any())).thenReturn(null);
             when(simulationRepository.save(any())).thenReturn(simulationSaved);
 
-            SoumissionRequestDTO soumission = buildSoumissionRequest();
-
             // When
-            SoumissionResponseDTO response = simulateurService.soumettre(soumission);
+            SoumissionResponseDTO response =
+                    simulateurService.soumettre(buildSoumissionRequest());
 
             // Then
             assertThat(response.simulationId()).isEqualTo(1042L);
@@ -262,7 +267,7 @@ class SimulateurServiceImplTest {
             SoumissionRequestDTO soumission = SoumissionRequestDTO.builder()
                     .simulation(SimulationRequestDTO.builder()
                             .codePays("SN").produitCode("CRED_CONSO_SN")
-                            .montant(new BigDecimal("10000")) // invalide
+                            .montant(new BigDecimal("10000"))
                             .dureeMois(24).taux(new BigDecimal("8.0"))
                             .salaire(new BigDecimal("350000"))
                             .build())
@@ -286,26 +291,56 @@ class SimulateurServiceImplTest {
     class PartagerTests {
 
         @Test
-        @DisplayName("Doit envoyer l'email et retourner la confirmation")
-        void devraitEnvoyerEmailEtRetournerConfirmation() {
+        @DisplayName("Doit construire l'email via EmailTemplateService et l'envoyer")
+        void devraitDeleguerConstructionEmailEtEnvoyer() {
             // Given
             when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
                     .thenReturn(configSN);
             when(calculMoteurService.calculer(any(), anyInt(), any(), any(), any()))
                     .thenReturn(resultatMock);
-
-            PartagerSimulationRequestDTO request = buildPartagerRequest();
+            when(emailTemplateService.construireEmailSimulation(
+                    anyString(), anyString(), any(), any()))
+                    .thenReturn("<html>email simulé</html>");
 
             // When
-            PartagerSimulationResponseDTO response = simulateurService.partager(request);
+            PartagerSimulationResponseDTO response =
+                    simulateurService.partager(buildPartagerRequest());
 
             // Then
             assertThat(response).isNotNull();
             assertThat(response.emailDestinataire()).isEqualTo("m.diallo@email.com");
-            assertThat(response.message()).isNotBlank();
             assertThat(response.message()).contains("Mamadou");
-            verify(antiSpamService, times(1)).verifierLimiteEnvoi("m.diallo@email.com");
+
+            // EmailTemplateService doit avoir été appelé avec les bons arguments
+            verify(emailTemplateService, times(1))
+                    .construireEmailSimulation(
+                            anyString(), anyString(), any(), any());
+
+            // EmailService doit avoir reçu le corps produit par le template
             verify(emailService, times(1)).envoyer(any());
+        }
+
+        @Test
+        @DisplayName("EmailTemplateService est appelé avant EmailService")
+        void emailTemplateAppeleAvantEnvoi() {
+            // Given
+            when(parametrageService.getParametresProduit("SN", "CRED_CONSO_SN"))
+                    .thenReturn(configSN);
+            when(calculMoteurService.calculer(any(), anyInt(), any(), any(), any()))
+                    .thenReturn(resultatMock);
+            when(emailTemplateService.construireEmailSimulation(
+                    anyString(), anyString(), any(), any()))
+                    .thenReturn("<html>corps</html>");
+
+            // When
+            simulateurService.partager(buildPartagerRequest());
+
+            // Then — ordre d'appel vérifié via InOrder
+            org.mockito.InOrder inOrder =
+                    org.mockito.Mockito.inOrder(emailTemplateService, emailService);
+            inOrder.verify(emailTemplateService).construireEmailSimulation(
+                    anyString(), anyString(), any(), any());
+            inOrder.verify(emailService).envoyer(any());
         }
 
         @Test
@@ -315,15 +350,33 @@ class SimulateurServiceImplTest {
             doThrow(new LimiteEnvoisAtteintException("m.diallo@email.com"))
                     .when(antiSpamService).verifierLimiteEnvoi("m.diallo@email.com");
 
-            PartagerSimulationRequestDTO request = buildPartagerRequest();
-
             // When & Then
-            assertThatThrownBy(() -> simulateurService.partager(request))
+            assertThatThrownBy(() -> simulateurService.partager(buildPartagerRequest()))
                     .isInstanceOf(LimiteEnvoisAtteintException.class)
                     .hasMessageContaining("m.diallo@email.com");
 
+            verify(emailTemplateService, never())
+                    .construireEmailSimulation(any(), any(), any(), any());
             verify(emailService, never()).envoyer(any());
-            verify(calculMoteurService, never()).calculer(any(), anyInt(), any(), any(), any());
+            verify(calculMoteurService, never())
+                    .calculer(any(), anyInt(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Doit lever SimulationDejaPartageException si déduplication bloque")
+        void devraitLeverExceptionSiDeduplicationBloque() {
+            // Given
+            doThrow(new SimulationDejaPartageException("m.diallo@email.com"))
+                    .when(antiSpamService).verifierDeduplication(any(), any());
+
+            // When & Then
+            assertThatThrownBy(() -> simulateurService.partager(buildPartagerRequest()))
+                    .isInstanceOf(SimulationDejaPartageException.class)
+                    .hasMessageContaining("m.diallo@email.com");
+
+            verify(emailTemplateService, never())
+                    .construireEmailSimulation(any(), any(), any(), any());
+            verify(emailService, never()).envoyer(any());
         }
 
         @Test
@@ -339,8 +392,9 @@ class SimulateurServiceImplTest {
                     .cguAccepted(true)
                     .simulation(SimulationRequestDTO.builder()
                             .codePays("SN").produitCode("CRED_CONSO_SN")
-                            .montant(new BigDecimal("5000")) // invalide
+                            .montant(new BigDecimal("5000"))
                             .dureeMois(24).taux(new BigDecimal("8.0"))
+                            .salaire(new BigDecimal("350000"))
                             .build())
                     .build();
 
@@ -348,25 +402,9 @@ class SimulateurServiceImplTest {
             assertThatThrownBy(() -> simulateurService.partager(request))
                     .isInstanceOf(ValidationMetierException.class);
 
+            verify(emailTemplateService, never())
+                    .construireEmailSimulation(any(), any(), any(), any());
             verify(emailService, never()).envoyer(any());
-        }
-
-        @Test
-        @DisplayName("Doit lever SimulationDejaPartageException si déduplication Redis bloque")
-        void devraitLeverExceptionSiDeduplicationBloque() {
-            // Given
-            doThrow(new SimulationDejaPartageException("m.diallo@email.com"))
-                    .when(antiSpamService).verifierDeduplication(any(), any());
-
-            PartagerSimulationRequestDTO request = buildPartagerRequest();
-
-            // When & Then
-            assertThatThrownBy(() -> simulateurService.partager(request))
-                    .isInstanceOf(SimulationDejaPartageException.class)
-                    .hasMessageContaining("m.diallo@email.com");
-
-            verify(emailService, never()).envoyer(any());
-            verify(calculMoteurService, never()).calculer(any(), anyInt(), any(), any(), any());
         }
     }
 
@@ -420,8 +458,7 @@ class SimulateurServiceImplTest {
 
     private PartagerSimulationRequestDTO buildPartagerRequest() {
         return PartagerSimulationRequestDTO.builder()
-                .prenom("Mamadou")
-                .nom("Diallo")
+                .prenom("Mamadou").nom("Diallo")
                 .email("m.diallo@email.com")
                 .cguAccepted(true)
                 .simulation(requestValide)

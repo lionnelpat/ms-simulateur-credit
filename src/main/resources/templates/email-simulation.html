@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<body style="font-family:Arial,sans-serif;color:#333;max-width:600px;margin:auto;">
+
+<!-- En-tête -->
+<div style="background:#E75540;padding:20px;text-align:center;">
+    <h1 style="color:white;margin:0;font-size:20px;">CBAO Groupe</h1>
+    <p style="color:#FFCAC0;margin:4px 0 0;font-size:13px;">
+        Récapitulatif de votre simulation de crédit
+    </p>
+</div>
+
+<!-- Accroche -->
+<div style="padding:16px 20px 0;">
+    <p style="margin:0;font-size:15px;">Bonjour <strong>{{PRENOM}}</strong>,</p>
+    <p style="margin:6px 0 0;font-size:13px;color:#555;">
+        Voici le récapitulatif de votre simulation de crédit.
+    </p>
+</div>
+
+<!-- Nom du produit -->
+<div style="background:#F7B61A;padding:10px 20px;">
+    <p style="margin:0;font-weight:bold;color:#1E181A;font-size:14px;">{{PRODUIT_NOM}}</p>
+</div>
+
+<div style="padding:20px;">
+
+    <!-- Paramètres -->
+    <h2 style="color:#E75540;font-size:16px;border-bottom:2px solid #F7B61A;padding-bottom:6px;">
+        Paramètres de simulation
+    </h2>
+    <table style="width:100%;border-collapse:collapse;">
+        <tr style="background:#FFF5F5;">
+            <td style="padding:6px 12px;color:#666;">Montant emprunté</td>
+            <td style="padding:6px 12px;font-weight:bold;">{{MONTANT}} FCFA</td>
+        </tr>
+        <tr>
+            <td style="padding:6px 12px;color:#666;">Durée</td>
+            <td style="padding:6px 12px;font-weight:bold;">{{DUREE_MOIS}} mois</td>
+        </tr>
+        <tr style="background:#FFF5F5;">
+            <td style="padding:6px 12px;color:#666;">Taux nominal (HT)</td>
+            <td style="padding:6px 12px;font-weight:bold;">{{TAUX}} %</td>
+        </tr>
+    </table>
+
+    <!-- Résultats -->
+    <h2 style="color:#E75540;font-size:16px;border-bottom:2px solid #F7B61A;
+               padding-bottom:6px;margin-top:24px;">
+        Résultats
+    </h2>
+    <table style="width:100%;border-collapse:collapse;">
+        <tr style="background:#E75540;">
+            <td style="padding:8px 12px;color:white;font-weight:bold;">Mensualité</td>
+            <td style="padding:8px 12px;color:white;font-weight:bold;font-size:18px;">
+                {{MONTANT_ECHEANCE}} FCFA
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:6px 12px;color:#666;">Total remboursé</td>
+            <td style="padding:6px 12px;font-weight:bold;">{{MONTANT_TOTAL_CREDIT}} FCFA</td>
+        </tr>
+        <tr style="background:#FFF5F5;">
+            <td style="padding:6px 12px;color:#666;">Coût total des intérêts</td>
+            <td style="padding:6px 12px;font-weight:bold;">{{MONTANT_TOTAL_INTERETS}} FCFA</td>
+        </tr>
+        {{TAUX_ENDETTEMENT_LIGNE}}
+    </table>
+
+    <!-- Alerte endettement (injectée si > 33%) -->
+    {{ALERTE_ENDETTEMENT}}
+
+    <!-- Call to action -->
+    <div style="background:#F9F9F9;border-left:4px solid #F7B61A;
+                padding:16px;margin-top:24px;border-radius:0 4px 4px 0;">
+        <h3 style="color:#1E181A;margin:0 0 8px;font-size:14px;">
+            Vous souhaitez aller plus loin ?
+        </h3>
+        <p style="margin:0;font-size:13px;color:#555;">
+            Nos conseillers CBAO sont disponibles pour étudier votre dossier
+            et finaliser votre crédit.
+        </p>
+        <p style="margin:8px 0 0;font-size:13px;">
+            📞 <strong>+221 33 839 90 00</strong>
+            &nbsp;|&nbsp; ✉ <strong>contact@cbao.sn</strong>
+            &nbsp;|&nbsp; 🌐 <strong>www.cbao.sn</strong>
+        </p>
+    </div>
+</div>
+
+<!-- Pied de page -->
+<div style="background:#1E181A;padding:12px 20px;text-align:center;
+              font-size:11px;color:#888;">
+    Simulation à titre purement indicatif, sans valeur contractuelle.
+    CBAO Groupe — Tous droits réservés.
+</div>
+
+</body>
+</html>
