@@ -40,7 +40,7 @@ public class SimulateurController {
     private final SimulateurService simulateurService;
 
     /**
-     * Calcule une simulation de crédit sans persistance.
+     * Calcule une simulation du montant des échéances d'un credit sans persistance.
      * <p>
      * Le résultat est retourné immédiatement avec le tableau d'amortissement complet.
      * Aucune donnée n'est sauvegardée en base à cette étape.
@@ -49,14 +49,36 @@ public class SimulateurController {
      * @param request paramètres de simulation (montant, durée, taux, salaire)
      * @return résultat calculé avec tableau d'amortissement
      */
-    @PostMapping("/calculer")
-    public ResponseEntity<SimulationResultDTO> calculer(
+    @PostMapping("/calculer-echeance")
+    public ResponseEntity<SimulationResultDTO> calculerEcheance(
             @Valid @RequestBody SimulationRequestDTO request) {
 
-        log.debug("POST /calculer — pays={}, produit={}",
+        log.debug("POST /calculer-echeance — pays={}, produit={}",
                 request.codePays(), request.produitCode());
 
-        SimulationResultDTO result = simulateurService.calculer(request);
+        SimulationResultDTO result = simulateurService.calculerEcheance(request);
+        return ResponseEntity.ok(result);
+    }
+
+
+    /**
+     * Calcule une simulation de la capacité d'emprunt sans persistance.
+     * <p>
+     * Le résultat est retourné immédiatement avec le tableau d'amortissement complet.
+     * Aucune donnée n'est sauvegardée en base à cette étape.
+     * </p>
+     *
+     * @param request paramètres de simulation (montant, durée, taux, salaire)
+     * @return résultat calculé avec tableau d'amortissement
+     */
+    @PostMapping("/calculer-capacite-emprunt")
+    public ResponseEntity<SimulationResultDTO> calculerCapaciteEmprunt(
+            @Valid @RequestBody SimulationRequestDTO request) {
+
+        log.debug("POST /calculer-capacite-emprunt — pays={}, produit={}",
+                request.codePays(), request.produitCode());
+
+        SimulationResultDTO result = simulateurService.calculerCapaciteEmprunt(request);
         return ResponseEntity.ok(result);
     }
 

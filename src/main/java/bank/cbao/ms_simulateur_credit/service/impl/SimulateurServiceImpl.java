@@ -64,11 +64,11 @@ public class SimulateurServiceImpl implements SimulateurService {
     private final PdfService pdfService;
 
     // =========================================================
-    // POST /api/v1/simulations/calculer
+    // POST /api/v1/simulations/calculerEcheance
     // =========================================================
 
     @Override
-    public SimulationResultDTO calculer(SimulationRequestDTO request) {
+    public SimulationResultDTO calculerEcheance(SimulationRequestDTO request) {
         log.info("Calcul simulation — pays={}, produit={}, montant={}, durée={} mois",
                 request.codePays(), request.produitCode(),
                 request.montant(), request.dureeMois());
@@ -78,8 +78,31 @@ public class SimulateurServiceImpl implements SimulateurService {
 
         validerParametresMetier(request, config);
 
-        return calculMoteurService.calculer(
+        return calculMoteurService.calculerEcheance(
                 request.montant(),
+                request.dureeMois(),
+                request.taux(),
+                request.salaire(),
+                config
+        );
+    }
+
+    // =========================================================
+    // POST /api/v1/simulations/calculerCapaciteEmprunt
+    // =========================================================
+    @Override
+    public SimulationResultDTO calculerCapaciteEmprunt(SimulationRequestDTO request) {
+        log.info("Calcul simulation capacite emprunt — pays={}, produit={}, mensualité={}, durée={} mois",
+                request.codePays(), request.produitCode(),
+                request.mensualite(), request.dureeMois());
+
+        ProduitConfig config = parametrageService.getParametresProduit(
+                request.codePays(), request.produitCode());
+
+        validerParametresMetier(request, config);
+
+        return calculMoteurService.calculerCapaciteEmprunt(
+                request.mensualite(),
                 request.dureeMois(),
                 request.taux(),
                 request.salaire(),
@@ -99,7 +122,7 @@ public class SimulateurServiceImpl implements SimulateurService {
                 request.simulation().produitCode(),
                 request.prospect().email());
 
-        SimulationResultDTO resultat = calculer(request.simulation());
+        SimulationResultDTO resultat = calculerEcheance(request.simulation());
 
         ProduitConfig config = parametrageService.getParametresProduit(
                 request.simulation().codePays(),
@@ -136,7 +159,7 @@ public class SimulateurServiceImpl implements SimulateurService {
 
         validerParametresMetier(request, config);
 
-        SimulationResultDTO result = calculMoteurService.calculer(
+        SimulationResultDTO result = calculMoteurService.calculerEcheance(
                 request.montant(),
                 request.dureeMois(),
                 request.taux(),
@@ -162,7 +185,7 @@ public class SimulateurServiceImpl implements SimulateurService {
         antiSpamService.verifierLimiteEnvoi(email);
         antiSpamService.verifierDeduplication(email, request.simulation());
 
-        SimulationResultDTO resultat = calculer(request.simulation());
+        SimulationResultDTO resultat = calculerEcheance(request.simulation());
 
         ProduitConfig config = parametrageService.getParametresProduit(
                 request.simulation().codePays(),
@@ -218,7 +241,15 @@ public class SimulateurServiceImpl implements SimulateurService {
     private void validerParametresMetier(SimulationRequestDTO request, ProduitConfig config) {
         List<ErreurChamp> erreurs = new ArrayList<>();
 
-        validerMontant(request.montant(), config, erreurs);
+        // verifie si montant est defini dans la request avant de faire les validations metier
+        if (request.montant() != null) {
+            validerMontant(request.montant(), config, erreurs);
+        }
+        // verifie si mensualite est defini dans la request avant de faire les validations metier
+        if (request.mensualite() != null) {
+            validerMensualie(request.mensualite(), erreurs);
+        }
+
         validerDuree(request.dureeMois(), config, erreurs);
         validerTaux(request.taux(), config, erreurs);
 
@@ -239,6 +270,13 @@ public class SimulateurServiceImpl implements SimulateurService {
             erreurs.add(new ErreurChamp("montant",
                     "Le montant maximum est de "
                             + formaterMontant(config.getMontantMax()) + " FCFA"));
+        }
+    }
+
+    private void validerMensualie(BigDecimal mensualite, List<ErreurChamp> erreurs) {
+        if (mensualite.compareTo(BigDecimal.ZERO) <= 0) {
+            erreurs.add(new ErreurChamp("mensualite",
+                    "La mensualité doit être supérieure à 0 FCFA"));
         }
     }
 

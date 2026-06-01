@@ -58,7 +58,7 @@ public class CalculMoteurServiceImpl implements CalculMoteurService {
     private static final BigDecimal CENT = new BigDecimal("100");
 
     @Override
-    public SimulationResultDTO calculer(
+    public SimulationResultDTO calculerEcheance(
             BigDecimal capital,
             int dureeMois,
             BigDecimal tauxSaisi,
@@ -75,7 +75,7 @@ public class CalculMoteurServiceImpl implements CalculMoteurService {
                 .divide(BigDecimal.valueOf(12), MC)
                 .divide(CENT, MC);
 
-        log.debug("Calcul simulation — capital={} FCFA, durée={} mois, "
+        log.debug("Calcul simulation mensualité — capital={} FCFA, durée={} mois, "
                         + "taux_saisi={}%, taux_effectif={}%, taux_mensuel={}",
                 capital, dureeMois, tauxSaisi, tauxEffectifAnnuel, tauxMensuel);
 
@@ -122,6 +122,77 @@ public class CalculMoteurServiceImpl implements CalculMoteurService {
                 .build();
     }
 
+
+    @Override
+    public SimulationResultDTO calculerCapaciteEmprunt(
+            BigDecimal mensualite,
+            int dureeMois,
+            BigDecimal tauxSaisi,
+            BigDecimal salaire,
+            ProduitConfig config) {
+
+
+        // ── 1. Taux effectif = taux saisi HT + coefficient de majoration ──
+        BigDecimal tauxEffectifAnnuel = tauxSaisi
+                .add(config.getCoefficientTaxe())
+                .setScale(SCALE_TAUX, RoundingMode.HALF_UP);
+
+        // ── 2. Taux mensuel = taux_effectif_annuel / 12 / 100 ──
+        BigDecimal tauxMensuel = tauxEffectifAnnuel
+                .divide(BigDecimal.valueOf(12), MC)
+                .divide(CENT, MC);
+
+        log.debug("Calcul simulation capacité emprunt — mensualite={} FCFA, durée={} mois, "
+                        + "taux_saisi={}%, taux_effectif={}%, taux_mensuel={}",
+                mensualite, dureeMois, tauxSaisi, tauxEffectifAnnuel, tauxMensuel);
+
+        // ── 3. Capacité d'emprunt : C = M × (1 − (1+t)^(−n)) / t ──
+
+        // Arrondie à l'entier supérieur — zone FCFA
+        BigDecimal montantEmprunt = calculerMontantEmprunt(mensualite, tauxMensuel, dureeMois);
+
+        // ── 4. Totaux (arrondis à l'entier supérieur) ──
+        BigDecimal montantTotalCredit = arrondirFCFA(
+                mensualite.multiply(BigDecimal.valueOf(dureeMois), MC));
+
+        BigDecimal montantTotalInterets = arrondirFCFA(
+                montantTotalCredit.subtract(montantEmprunt));
+
+        // ── 5. Taux d'endettement (optionnel — uniquement si salaire fourni) ──
+        BigDecimal tauxEndettement = null;
+        Boolean alerteEndettement = null;
+
+        if (salaire != null) {
+            tauxEndettement = mensualite
+                    .divide(salaire, MC)
+                    .multiply(CENT)
+                    .setScale(SCALE_ENDETTEMENT, RoundingMode.HALF_UP);
+
+            alerteEndettement = tauxEndettement.compareTo(config.getTauxEndettementMax()) > 0;
+
+            if (Boolean.TRUE.equals(alerteEndettement)) {
+                log.warn("Alerte endettement : taux={}% > seuil={}%",
+                        tauxEndettement, config.getTauxEndettementMax());
+            }
+        }
+
+        // ── 6. Tableau d'amortissement ──
+        List<LigneAmortissementDTO> tableau =
+                genererTableauAmortissement(montantEmprunt, tauxMensuel, mensualite, dureeMois);
+
+        return SimulationResultDTO.builder()
+                .montantEcheance(mensualite)
+                .montantTotalCredit(montantTotalCredit)
+                .montantTotalInterets(montantTotalInterets)
+                .tauxEndettement(tauxEndettement)
+                .alerteEndettement(alerteEndettement)
+                .tableauAmortissement(tableau)
+                .build();
+
+
+
+    }
+
     // =========================================================
     // Méthodes privées
     // =========================================================
@@ -154,6 +225,47 @@ public class CalculMoteurServiceImpl implements CalculMoteurService {
 
         return arrondirFCFA(mensualite);
     }
+
+
+    /**
+     * Calcule la capacité d'emprunt maximale à partir d'une mensualité donnée.
+     *
+     * <p>Formule inverse de la mensualité :</p>
+     * <pre>
+     *   C = M × (1 − (1+t)^(−n)) / t
+     * </pre>
+     *
+     * @param mensualiteMax mensualité maximale que le prospect peut supporter
+     * @param tauxMensuel   taux mensuel effectif (taux_annuel / 12 / 100)
+     * @param n             durée en mois
+     * @return capital empruntable maximum, arrondi à l'entier inférieur (FLOOR)
+     */
+    private BigDecimal calculerMontantEmprunt(
+            BigDecimal mensualiteMax,
+            BigDecimal tauxMensuel,
+            int n) {
+
+        // (1 + t)
+        BigDecimal unPlusT = BigDecimal.ONE.add(tauxMensuel, MC);
+
+        // (1 + t)^n
+        BigDecimal unPlusTpowN = unPlusT.pow(n, MC);
+
+        // (1 + t)^(-n) = 1 / (1 + t)^n
+        BigDecimal unPlusTpowMinusN = BigDecimal.ONE.divide(unPlusTpowN, MC);
+
+        // 1 - (1 + t)^(-n)
+        BigDecimal facteur = BigDecimal.ONE.subtract(unPlusTpowMinusN, MC);
+
+        // C = M × facteur / t
+        BigDecimal capital = mensualiteMax
+                .multiply(facteur, MC)
+                .divide(tauxMensuel, MC);
+
+        // FLOOR — on n'emprunte jamais plus que ce qu'on peut rembourser
+        return capital.setScale(0, RoundingMode.FLOOR).setScale(SCALE_DB);
+    }
+
 
     /**
      * Arrondi FCFA : entier supérieur (CEILING), stocké avec 2 décimales.

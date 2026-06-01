@@ -15,7 +15,7 @@ import bank.cbao.ms_simulateur_credit.dto.response.SoumissionResponseDTO;
 public interface SimulateurService {
 
     /**
-     * Calcule une simulation sans persistance.
+     * Calcule une simulation des échéances d'un credit sans persistance.
      * <p>
      * Flux :
      * 1. Récupération des paramètres produit
@@ -27,7 +27,22 @@ public interface SimulateurService {
      * @param request paramètres de simulation saisis par le prospect
      * @return résultat calculé avec tableau d'amortissement
      */
-    SimulationResultDTO calculer(SimulationRequestDTO request);
+    SimulationResultDTO calculerEcheance(SimulationRequestDTO request);
+
+    /**
+     * Calcule une simulation de la capacité d'emprunt d'un credit sans persistance.
+     * <p>
+     * Flux :
+     * 1. Récupération des paramètres produit
+     * 2. Validation métier (bornes, taux d'usure)
+     * 3. Calcul (délégué à CalculMoteurService)
+     * 4. Retour du résultat
+     * </p>
+     *
+     * @param request paramètres de simulation saisis par le prospect
+     * @return résultat calculé avec tableau d'amortissement
+     */
+    SimulationResultDTO calculerCapaciteEmprunt(SimulationRequestDTO request);
 
     /**
      * Soumet une simulation et persiste la demande du prospect.

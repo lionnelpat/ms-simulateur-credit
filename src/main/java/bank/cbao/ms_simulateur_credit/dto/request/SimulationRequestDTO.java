@@ -24,9 +24,11 @@ public record SimulationRequestDTO(
         @NotBlank(message = "Le code produit est obligatoire")
         String produitCode,
 
-        @NotNull(message = "Le montant est obligatoire")
         @DecimalMin(value = "0", inclusive = false, message = "Le montant doit être supérieur à 0")
         BigDecimal montant,
+
+        @DecimalMin(value = "0", inclusive = false, message = "La mensualité doit être supérieur à 0")
+        BigDecimal mensualite,
 
         @NotNull(message = "La durée est obligatoire")
         @Min(value = 1, message = "La durée doit être supérieure à 0")
