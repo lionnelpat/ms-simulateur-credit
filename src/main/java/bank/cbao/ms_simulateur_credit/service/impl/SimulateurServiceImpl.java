@@ -274,10 +274,10 @@ public class SimulateurServiceImpl implements SimulateurService {
     }
 
     private void validerMensualie(BigDecimal mensualite, List<ErreurChamp> erreurs) {
-        	if (mensualite.compareTo(BigDecimal.ZERO) <= 0) {
-                erreurs.add(new ErreurChamp("mensualite",
-                        "La mensualité doit être supérieure à 0 FCFA"));
-            }
+        if (mensualite.compareTo(BigDecimal.ZERO) <= 0) {
+            erreurs.add(new ErreurChamp("mensualite",
+                    "La mensualité doit être supérieure à 0 FCFA"));
+        }
     }
 
     private void validerDuree(
