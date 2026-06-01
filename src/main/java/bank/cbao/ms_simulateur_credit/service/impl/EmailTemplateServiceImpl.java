@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 /**
  * Implémentation du service de rendu de templates email.
@@ -62,7 +63,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
                 .replace("{{PRODUIT_NOM}}", produitNom)
                 .replace("{{MONTANT}}", formaterMontant(request.montant()))
                 .replace("{{DUREE_MOIS}}", String.valueOf(request.dureeMois()))
-                .replace("{{TAUX}}", String.format("%.2f", request.taux()))
+                .replace("{{TAUX}}", String.format(Locale.FRENCH, "%.2f", request.taux()))
                 .replace("{{MONTANT_ECHEANCE}}", formaterMontant(result.montantEcheance()))
                 .replace("{{MONTANT_TOTAL_CREDIT}}", formaterMontant(result.montantTotalCredit()))
                 .replace("{{MONTANT_TOTAL_INTERETS}}", formaterMontant(result.montantTotalInterets()))
@@ -84,7 +85,7 @@ public class EmailTemplateServiceImpl implements EmailTemplateService {
         }
         return "<tr><td style='padding:6px 12px;color:#666;'>Taux d'endettement</td>"
                 + "<td style='padding:6px 12px;font-weight:bold;'>"
-                + String.format("%.2f %%", result.tauxEndettement())
+                + String.format(Locale.FRENCH, "%.2f %%", result.tauxEndettement())
                 + "</td></tr>";
     }
 
