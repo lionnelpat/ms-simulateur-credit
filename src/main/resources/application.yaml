@@ -59,6 +59,14 @@ spring:
         watch:
           enabled: false
 
+# ===== MIDDLEWARE — ms-notification =====
+# Fallback si Consul n'est pas actif (run local sans infra).
+# En Docker, Consul surcharge avec http://ms-notification:8082.
+middleware:
+  base-url-mail: http://ms-notification:8082
+  mail:
+    api-path: /api/v1/notifications/email
+
 # ===== CORS =====
 # Fallback si Consul n'est pas actif (run local sans infra).
 # En dev/prod, Consul surcharge ces valeurs via le KV.

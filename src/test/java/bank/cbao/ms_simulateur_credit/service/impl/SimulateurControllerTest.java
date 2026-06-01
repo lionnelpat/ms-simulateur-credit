@@ -262,7 +262,37 @@ class SimulateurControllerTest {
         void devraitRetourner400SiEmailInvalide() throws Exception {
             String payload = """
                 {
-                    "email_destinataire": "pas-un-email",
+                    "prenom": "Mamadou",
+                    "nom": "Diallo",
+                    "email": "pas-un-email",
+                    "cgu_accepted": true,
+                    "simulation": {
+                        "code_pays": "SN",
+                        "produit_code": "CRED_CONSO_SN",
+                        "montant": 2000000,
+                        "duree_mois": 24,
+                        "taux": 8.0
+                    }
+                }
+                """;
+
+            mockMvc.perform(post("/api/v1/simulations/partager")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+        }
+
+        @Test
+        @WithMockUser
+        @DisplayName("HTTP 400 si CGU non acceptées")
+        void devraitRetourner400SiCguNonAcceptees() throws Exception {
+            String payload = """
+                {
+                    "prenom": "Mamadou",
+                    "nom": "Diallo",
+                    "email": "m.diallo@email.com",
+                    "cgu_accepted": false,
                     "simulation": {
                         "code_pays": "SN",
                         "produit_code": "CRED_CONSO_SN",
@@ -329,7 +359,10 @@ class SimulateurControllerTest {
 
     private PartagerSimulationRequestDTO buildPartagerRequest() {
         return PartagerSimulationRequestDTO.builder()
-                .emailDestinataire("m.diallo@email.com")
+                .prenom("Mamadou")
+                .nom("Diallo")
+                .email("m.diallo@email.com")
+                .cguAccepted(true)
                 .simulation(buildRequestValide())
                 .build();
     }

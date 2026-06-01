@@ -4,7 +4,7 @@ spring:
   # antispam, middleware) est chargée depuis le KV Consul au démarrage.
   # Prérequis : Consul healthy + consul-init exécuté (make docker-up).
   config:
-    import: "consul:"
+    import: "optional:consul:"
   cloud:
     consul:
       enabled: true
@@ -23,6 +23,7 @@ spring:
         default-context: ms-simulateur-credit
         data-key: data
         profile-separator: ","
+        fail-fast: false
         watch:
           enabled: true
           delay: 1000

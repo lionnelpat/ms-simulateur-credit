@@ -151,8 +151,10 @@ public class SimulateurServiceImpl implements SimulateurService {
 
     @Override
     public PartagerSimulationResponseDTO partager(PartagerSimulationRequestDTO request) {
-        String email = request.emailDestinataire();
-        log.info("Partage simulation par email — destinataire={}", email);
+        String email = request.email();
+        String prenom = request.prenom();
+        String nom = request.nom();
+        log.info("Partage simulation par email — destinataire={} ({} {})", email, prenom, nom);
 
         antiSpamService.verifierLimiteEnvoi(email);
         antiSpamService.verifierDeduplication(email, request.simulation());
@@ -161,7 +163,7 @@ public class SimulateurServiceImpl implements SimulateurService {
         ProduitConfig config = parametrageService.getParametresProduit(
                 request.simulation().codePays(), request.simulation().produitCode());
 
-        String corps = construireCorpsEmail(request.simulation(), resultat, config.getProduitNom());
+        String corps = construireCorpsEmail(request.simulation(), resultat, config.getProduitNom(), prenom);
 
         EmailDTO emailDTO = EmailDTO.builder()
                 .destination(email)
@@ -173,15 +175,15 @@ public class SimulateurServiceImpl implements SimulateurService {
         // Envoi asynchrone — la réponse est renvoyée immédiatement
         emailService.envoyer(emailDTO);
 
-        log.info("Envoi email déclenché pour {} — traitement asynchrone en cours", email);
+        log.info("Envoi email déclenché pour {} {} <{}> — traitement asynchrone en cours", prenom, nom, email);
         return PartagerSimulationResponseDTO.builder()
-                .message("Votre simulation vous sera envoyée sous quelques instants à l'adresse " + email + ".")
+                .message("Bonjour " + prenom + ", votre simulation vous sera envoyée sous quelques instants à l'adresse " + email + ".")
                 .emailDestinataire(email)
                 .build();
     }
 
     private String construireCorpsEmail(
-            SimulationRequestDTO req, SimulationResultDTO res, String produitNom) {
+            SimulationRequestDTO req, SimulationResultDTO res, String produitNom, String prenom) {
 
         String tauxEndettementLigne = res.tauxEndettement() != null
                 ? "<tr><td style='padding:6px 12px;color:#666;'>Taux d'endettement</td>"
@@ -202,6 +204,10 @@ public class SimulateurServiceImpl implements SimulateurService {
                 + "<h1 style='color:white;margin:0;font-size:20px;'>CBAO Groupe</h1>"
                 + "<p style='color:#FFCAC0;margin:4px 0 0;font-size:13px;'>"
                 + "Récapitulatif de votre simulation de crédit</p>"
+                + "</div>"
+                + "<div style='padding:16px 20px 0;'>"
+                + "<p style='margin:0;font-size:15px;'>Bonjour <strong>" + prenom + "</strong>,</p>"
+                + "<p style='margin:6px 0 0;font-size:13px;color:#555;'>Voici le récapitulatif de votre simulation de crédit.</p>"
                 + "</div>"
                 + "<div style='background:#F7B61A;padding:10px 20px;'>"
                 + "<p style='margin:0;font-weight:bold;color:#1E181A;font-size:14px;'>"
