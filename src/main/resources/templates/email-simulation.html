@@ -1,99 +1,290 @@
 <!DOCTYPE html>
 <html lang="fr">
-<body style="font-family:Arial,sans-serif;color:#333;max-width:600px;margin:auto;">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;background:#F2F2F2;font-family:Arial,Helvetica,sans-serif;color:#1E181A;">
 
-<!-- En-tête -->
-<div style="background:#E75540;padding:20px;text-align:center;">
-    <h1 style="color:white;margin:0;font-size:20px;">CBAO Groupe</h1>
-    <p style="color:#FFCAC0;margin:4px 0 0;font-size:13px;">
-        Récapitulatif de votre simulation de crédit
-    </p>
-</div>
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F2F2F2;">
+  <tr>
+    <td align="center" style="padding:24px 12px;">
 
-<!-- Accroche -->
-<div style="padding:16px 20px 0;">
-    <p style="margin:0;font-size:15px;">Bonjour <strong>{{PRENOM}}</strong>,</p>
-    <p style="margin:6px 0 0;font-size:13px;color:#555;">
-        Voici le récapitulatif de votre simulation de crédit.
-    </p>
-</div>
+      <!-- ══ Conteneur principal 600px ══ -->
+      <table width="600" cellpadding="0" cellspacing="0"
+             style="background:#FFFFFF;border-radius:4px;overflow:hidden;
+                    border:1px solid #E0E0E0;">
 
-<!-- Nom du produit -->
-<div style="background:#F7B61A;padding:10px 20px;">
-    <p style="margin:0;font-weight:bold;color:#1E181A;font-size:14px;">{{PRODUIT_NOM}}</p>
-</div>
-
-<div style="padding:20px;">
-
-    <!-- Paramètres -->
-    <h2 style="color:#E75540;font-size:16px;border-bottom:2px solid #F7B61A;padding-bottom:6px;">
-        Paramètres de simulation
-    </h2>
-    <table style="width:100%;border-collapse:collapse;">
-        <tr style="background:#FFF5F5;">
-            <td style="padding:6px 12px;color:#666;">Montant emprunté</td>
-            <td style="padding:6px 12px;font-weight:bold;">{{MONTANT}} FCFA</td>
-        </tr>
+        <!-- ═══════════════════════════════════════
+             EN-TÊTE : logo + référence
+        ════════════════════════════════════════ -->
         <tr>
-            <td style="padding:6px 12px;color:#666;">Durée</td>
-            <td style="padding:6px 12px;font-weight:bold;">{{DUREE_MOIS}} mois</td>
+          <td style="padding:20px 28px;border-bottom:1px solid #E8E8E8;">
+            <table width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <!-- Logo CBAO -->
+                <td style="vertical-align:middle;">
+                  <table cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td style="background:#E75540;padding:5px 10px;border-radius:2px;">
+                        <span style="color:#FFFFFF;font-size:16px;font-weight:bold;
+                                     letter-spacing:2px;">CBAO</span>
+                      </td>
+                      <td style="padding-left:10px;vertical-align:middle;">
+                        <p style="margin:0;font-size:9px;color:#999;line-height:1.4;">
+                          Groupe<br>
+                          <strong style="color:#1E181A;font-size:10px;">
+                            Attijariwafa bank
+                          </strong>
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+                <!-- Référence + date -->
+                <td align="right" style="vertical-align:middle;">
+                  <p style="margin:0;font-size:12px;font-weight:bold;color:#1E181A;">
+                    RÉF. {{REF_SIMULATION}}
+                  </p>
+                  <p style="margin:3px 0 0;font-size:11px;color:#999;">
+                    Émis le {{DATE_SIMULATION}}
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
         </tr>
-        <tr style="background:#FFF5F5;">
-            <td style="padding:6px 12px;color:#666;">Taux nominal (HT)</td>
-            <td style="padding:6px 12px;font-weight:bold;">{{TAUX}} %</td>
-        </tr>
-    </table>
 
-    <!-- Résultats -->
-    <h2 style="color:#E75540;font-size:16px;border-bottom:2px solid #F7B61A;
-               padding-bottom:6px;margin-top:24px;">
-        Résultats
-    </h2>
-    <table style="width:100%;border-collapse:collapse;">
-        <tr style="background:#E75540;">
-            <td style="padding:8px 12px;color:white;font-weight:bold;">Mensualité</td>
-            <td style="padding:8px 12px;color:white;font-weight:bold;font-size:18px;">
-                {{MONTANT_ECHEANCE}} FCFA
-            </td>
-        </tr>
+        <!-- ═══════════════════════════════════════
+             CORPS
+        ════════════════════════════════════════ -->
         <tr>
-            <td style="padding:6px 12px;color:#666;">Total remboursé</td>
-            <td style="padding:6px 12px;font-weight:bold;">{{MONTANT_TOTAL_CREDIT}} FCFA</td>
+          <td style="padding:28px 28px 0;">
+
+            <!-- Salutation -->
+            <p style="margin:0 0 6px;font-size:18px;font-weight:normal;color:#1E181A;">
+              Bonjour <strong>{{PRENOM}} {{NOM}}</strong>,
+            </p>
+            <p style="margin:0 0 22px;font-size:13px;color:#666;line-height:1.5;">
+              Voici le détail des résultats de votre simulation
+              <strong>{{PRODUIT_NOM}}</strong> effectuée le {{DATE_SIMULATION}}.
+            </p>
+
+            <!-- Disclaimer -->
+            <table width="100%" cellpadding="0" cellspacing="0"
+                   style="background:#FEF9F0;border-left:4px solid #F7B61A;
+                          border-radius:0 4px 4px 0;margin-bottom:28px;">
+              <tr>
+                <td style="padding:14px 16px;">
+                  <table cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td style="vertical-align:top;padding-right:12px;">
+                        <div style="background:#E75540;color:#FFFFFF;font-size:11px;
+                                    font-weight:bold;width:20px;height:20px;
+                                    border-radius:50%;text-align:center;line-height:20px;">
+                          !
+                        </div>
+                      </td>
+                      <td>
+                        <p style="margin:0;font-size:12px;color:#666;line-height:1.6;">
+                          Cette simulation est fournie à titre indicatif et ne constitue
+                          pas une offre de crédit. Les conditions définitives seront
+                          précisées après étude de votre dossier.
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+            <!-- ─── Section : Résultats ─── -->
+            <p style="margin:0 0 16px;font-size:15px;font-weight:bold;color:#1E181A;
+                      padding-left:12px;border-left:3px solid #E75540;">
+              Résultats de votre simulation
+            </p>
+
+            <!-- Carte hero : montant total à rembourser -->
+<!--            <table width="100%" cellpadding="0" cellspacing="0"-->
+<!--                   style="border:1px solid #E8E8E8;border-radius:4px;margin-bottom:10px;">-->
+<!--              <tr>-->
+<!--                <td style="padding:16px 20px;">-->
+<!--                  <table width="100%" cellpadding="0" cellspacing="0">-->
+<!--                    <tr>-->
+<!--                      <td style="vertical-align:middle;">-->
+<!--                        <p style="margin:0;font-size:10px;font-weight:bold;color:#E75540;-->
+<!--                                  letter-spacing:0.8px;text-transform:uppercase;">-->
+<!--                          Montant total à rembourser-->
+<!--                        </p>-->
+<!--                        <p style="margin:3px 0 0;font-size:11px;color:#999;">-->
+<!--                          Capital emprunté + intérêts sur toute la durée-->
+<!--                        </p>-->
+<!--                      </td>-->
+<!--                      <td align="right" style="vertical-align:middle;white-space:nowrap;">-->
+<!--                        <span style="font-size:24px;font-weight:bold;color:#1E181A;">-->
+<!--                          {{MONTANT_TOTAL_CREDIT}}-->
+<!--                        </span>-->
+<!--                        <span style="font-size:13px;color:#555;"> FCFA</span>-->
+<!--                      </td>-->
+<!--                    </tr>-->
+<!--                  </table>-->
+<!--                </td>-->
+<!--              </tr>-->
+<!--            </table>-->
+
+            <!-- 3 métriques côte à côte -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">
+              <tr>
+                <!-- Durée -->
+                <td width="32%" style="padding-right:5px;vertical-align:top;">
+                  <table width="100%" cellpadding="0" cellspacing="0"
+                         style="border:1px solid #E8E8E8;border-radius:4px;">
+                    <tr>
+                      <td style="padding:12px 14px;">
+                        <p style="margin:0;font-size:9px;font-weight:bold;color:#999;
+                                  letter-spacing:0.6px;text-transform:uppercase;">
+                          Durée du crédit
+                        </p>
+                        <p style="margin:6px 0 0;font-size:20px;font-weight:bold;
+                                  color:#1E181A;">
+                          {{DUREE_MOIS}}
+                          <span style="font-size:12px;font-weight:normal;color:#555;">
+                            mois
+                          </span>
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+                <!-- Mensualité -->
+                <td width="36%" style="padding:0 2px;vertical-align:top;">
+                  <table width="100%" cellpadding="0" cellspacing="0"
+                         style="border:1px solid #E8E8E8;border-radius:4px;">
+                    <tr>
+                      <td style="padding:12px 14px;">
+                        <p style="margin:0;font-size:9px;font-weight:bold;color:#999;
+                                  letter-spacing:0.6px;text-transform:uppercase;">
+                          Mensualité
+                        </p>
+                        <p style="margin:6px 0 0;font-size:20px;font-weight:bold;
+                                  color:#1E181A;">
+                          {{MONTANT_ECHEANCE}}
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+                <!-- Montant demandé -->
+                <td width="32%" style="padding-left:5px;vertical-align:top;">
+                  <table width="100%" cellpadding="0" cellspacing="0"
+                         style="border:1px solid #E8E8E8;border-radius:4px;">
+                    <tr>
+                      <td style="padding:12px 14px;">
+                        <p style="margin:0;font-size:9px;font-weight:bold;color:#999;
+                                  letter-spacing:0.6px;text-transform:uppercase;">
+                          Montant demandé
+                        </p>
+                        <p style="margin:6px 0 0;font-size:20px;font-weight:bold;
+                                  color:#1E181A;">
+                          {{MONTANT}}
+                        </p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+            {{TAUX_ENDETTEMENT_LIGNE}}
+
+            {{ALERTE_ENDETTEMENT}}
+
+            <!-- ─── Section : Prochaines étapes ─── -->
+            <p style="margin:8px 0 16px;font-size:15px;font-weight:bold;color:#1E181A;
+                      padding-left:12px;border-left:3px solid #E75540;">
+              Prochaines étapes
+            </p>
+
+            <!-- Carte : client existant -->
+            <table width="100%" cellpadding="0" cellspacing="0"
+                   style="border:1px solid #E8E8E8;border-radius:4px;margin-bottom:10px;">
+              <tr>
+                <td style="padding:16px 20px;">
+                  <p style="margin:0 0 5px;font-size:13px;font-weight:bold;color:#1E181A;">
+                    Vous êtes déjà client CBAO ?
+                  </p>
+                  <p style="margin:0;font-size:12px;color:#666;line-height:1.5;">
+                    Prenez contact avec votre conseiller pour concrétiser votre projet.
+                  </p>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Carte : nouveau client + CTA -->
+            <table width="100%" cellpadding="0" cellspacing="0"
+                   style="border:1px solid #E8E8E8;border-radius:4px;margin-bottom:28px;">
+              <tr>
+                <td style="padding:16px 20px;">
+                  <p style="margin:0 0 5px;font-size:13px;font-weight:bold;color:#1E181A;">
+                    Pas encore client ?
+                  </p>
+                  <p style="margin:0 0 14px;font-size:12px;color:#666;line-height:1.5;">
+                    Ouvrez votre compte en ligne rapidement et bénéficiez de nos
+                    offres de crédit.
+                  </p>
+                  <a href="https://www.cbao.sn"
+                     style="display:inline-block;border:2px solid #E75540;color:#E75540;
+                            padding:10px 22px;font-size:13px;font-weight:bold;
+                            text-decoration:none;border-radius:4px;">
+                    Créer mon compte en ligne
+                  </a>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Signature -->
+            <p style="margin:0 0 3px;font-size:13px;color:#666;">Cordialement,</p>
+            <p style="margin:0 0 28px;font-size:13px;font-weight:bold;color:#1E181A;">
+              L'équipe CBAO
+            </p>
+
+          </td>
         </tr>
-        <tr style="background:#FFF5F5;">
-            <td style="padding:6px 12px;color:#666;">Coût total des intérêts</td>
-            <td style="padding:6px 12px;font-weight:bold;">{{MONTANT_TOTAL_INTERETS}} FCFA</td>
+
+        <!-- ═══════════════════════════════════════
+             PIED DE PAGE
+        ════════════════════════════════════════ -->
+        <tr>
+          <td style="background:#F7F7F7;padding:20px 28px;
+                     border-top:1px solid #E8E8E8;text-align:center;">
+            <p style="margin:0 0 4px;font-size:11px;font-weight:bold;color:#1E181A;
+                      letter-spacing:0.5px;">
+              CBAO — GROUPE ATTIJARIWAFA BANK
+            </p>
+            <p style="margin:0 0 2px;font-size:10px;color:#999;">
+              Siège social : 1, Place de l'Indépendance — BP 129, Dakar, Sénégal
+            </p>
+            <p style="margin:0 0 10px;font-size:10px;color:#999;">
+              Capital : 11 500 000 000 FCFA &nbsp;·&nbsp; www.cbao.sn
+            </p>
+            <p style="margin:0 0 12px;font-size:10px;color:#AAAAAA;font-style:italic;">
+              Email automatique envoyé suite à votre simulation.
+              Ne constitue pas une offre contractuelle.
+            </p>
+            <p style="margin:0;font-size:10px;color:#999;">
+              +221 33 839 96 96
+              <span style="color:#CCCCCC;padding:0 6px;">|</span>
+              contact@cbao.sn
+              <span style="color:#CCCCCC;padding:0 6px;">|</span>
+              www.cbao.sn
+            </p>
+          </td>
         </tr>
-        {{TAUX_ENDETTEMENT_LIGNE}}
-    </table>
 
-    <!-- Alerte endettement (injectée si > 33%) -->
-    {{ALERTE_ENDETTEMENT}}
-
-    <!-- Call to action -->
-    <div style="background:#F9F9F9;border-left:4px solid #F7B61A;
-                padding:16px;margin-top:24px;border-radius:0 4px 4px 0;">
-        <h3 style="color:#1E181A;margin:0 0 8px;font-size:14px;">
-            Vous souhaitez aller plus loin ?
-        </h3>
-        <p style="margin:0;font-size:13px;color:#555;">
-            Nos conseillers CBAO sont disponibles pour étudier votre dossier
-            et finaliser votre crédit.
-        </p>
-        <p style="margin:8px 0 0;font-size:13px;">
-            📞 <strong>+221 33 839 90 00</strong>
-            &nbsp;|&nbsp; ✉ <strong>contact@cbao.sn</strong>
-            &nbsp;|&nbsp; 🌐 <strong>www.cbao.sn</strong>
-        </p>
-    </div>
-</div>
-
-<!-- Pied de page -->
-<div style="background:#1E181A;padding:12px 20px;text-align:center;
-              font-size:11px;color:#888;">
-    Simulation à titre purement indicatif, sans valeur contractuelle.
-    CBAO Groupe — Tous droits réservés.
-</div>
+      </table>
+    </td>
+  </tr>
+</table>
 
 </body>
 </html>

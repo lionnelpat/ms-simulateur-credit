@@ -15,6 +15,7 @@ public interface EmailTemplateService {
      * Construit le corps HTML de l'email de simulation.
      *
      * @param prenom     prénom du destinataire
+     * @param nom        nom de famille du destinataire (affiché en majuscules)
      * @param produitNom nom commercial du produit simulé
      * @param request    paramètres de simulation saisis
      * @param result     résultats calculés à afficher
@@ -22,6 +23,7 @@ public interface EmailTemplateService {
      */
     String construireEmailSimulation(
             String prenom,
+            String nom,
             String produitNom,
             SimulationRequestDTO request,
             SimulationResultDTO result

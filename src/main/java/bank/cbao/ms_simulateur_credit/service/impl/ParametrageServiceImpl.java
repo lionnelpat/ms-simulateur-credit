@@ -29,6 +29,8 @@ public class ParametrageServiceImpl implements ParametrageService {
     public ProduitConfig getParametresProduit(String codePays, String produitCode) {
         log.debug("Récupération paramètres produit — pays={}, produit={}", codePays, produitCode);
 
+        // Replace to fetch from Redis in iteration 2, with fallback to HTTP call to ms-backoffice-credit
+
         ProduitConfig config = properties.findProduit(codePays, produitCode);
 
         if (config == null) {

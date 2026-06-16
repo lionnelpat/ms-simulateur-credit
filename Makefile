@@ -229,6 +229,28 @@ logs:
 	@tail -f /tmp/$(APP_NAME).log 2>/dev/null || \
 		echo "$(RED)Aucun log trouvé. Lancez d'abord : nohup make run > /tmp/$(APP_NAME).log 2>&1 &$(RESET)"
 
+
+
+package-staging: ## 📦 Packager l'application pour le staging
+	@echo "$(GREEN)📦 Packaging de l'application pour le staging...$(NC)"
+	@if [ -f ./build.sh ]; then \
+		chmod +x ./build.sh; \
+		./build.sh staging; \
+	else \
+		echo "$(RED)[ERREUR] Le fichier ./build.sh est introuvable.$(NC)"; \
+		exit 1; \
+	fi
+
+package-prod: ## 📦 Packager l'application pour le staging
+	@echo "$(GREEN)📦 Packaging de l'application pour la production...$(NC)"
+	@if [ -f ./build.sh ]; then \
+		chmod +x ./build.sh; \
+		./build.sh prod; \
+	else \
+		echo "$(RED)[ERREUR] Le fichier ./build.sh est introuvable.$(NC)"; \
+		exit 1; \
+	fi
+
 # ==============================================================
 # DOCKER COMPLET (infra + microservice)
 # ==============================================================

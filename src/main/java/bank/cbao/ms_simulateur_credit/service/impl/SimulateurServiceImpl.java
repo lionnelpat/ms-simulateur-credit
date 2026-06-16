@@ -193,6 +193,7 @@ public class SimulateurServiceImpl implements SimulateurService {
 
         String corpsHtml = emailTemplateService.construireEmailSimulation(
                 prenom,
+                request.nom(),
                 config.getProduitNom(),
                 request.simulation(),
                 resultat);

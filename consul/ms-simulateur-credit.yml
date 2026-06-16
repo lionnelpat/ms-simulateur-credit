@@ -22,9 +22,39 @@ simulateur:
       taux-endettement-max: 33.0
       taux-usure-applique: 15.0
 
+    - code-pays: SN
+      produit-code: CRED_IMMO_SN
+      produit-nom: Crédit Immobilier Sénégal
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 50000000
+      duree-min-mois: 6
+      duree-max-mois: 84
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.17
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
     - code-pays: BJ
       produit-code: CRED_CONSO_BJ
       produit-nom: Crédit Consommation Bénin
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    - code-pays: BJ
+      produit-code: CRED_IMMO_BJ
+      produit-nom: Crédit Immobilier Bénin
       methode-calcul: AMORTISSEMENT_CONSTANT
       montant-min: 100000
       montant-max: 30000000
@@ -52,6 +82,21 @@ simulateur:
       taux-endettement-max: 33.0
       taux-usure-applique: 15.0
 
+    - code-pays: BF
+      produit-code: CRED_IMMO_BF
+      produit-nom: Crédit Immobilier Burkina Faso
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
     - code-pays: NE
       produit-code: CRED_CONSO_NE
       produit-nom: Crédit Consommation Niger
@@ -66,6 +111,22 @@ simulateur:
       coefficient-taxe: 1.18
       taux-endettement-max: 33.0
       taux-usure-applique: 15.0
+
+    - code-pays: Ne
+      produit-code: CRED_IMMO_NE
+      produit-nom: Crédit Immobilier Niger
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
 
 # ── CORS — Origines autorisées ───────────────────────────────
 # Surchargé par profil (dev : localhost, prod : domaine CBAO réel)

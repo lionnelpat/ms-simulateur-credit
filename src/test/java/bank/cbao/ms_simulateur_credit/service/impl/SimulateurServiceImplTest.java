@@ -446,7 +446,7 @@ class SimulateurServiceImplTest {
             when(calculMoteurService.calculerEcheance(any(), anyInt(), any(), any(), any()))
                     .thenReturn(resultatMock);
             when(emailTemplateService.construireEmailSimulation(
-                    anyString(), anyString(), any(), any()))
+                            anyString(), anyString(), anyString(), any(), any()))
                     .thenReturn("<html>email simulé</html>");
 
             // When
@@ -461,7 +461,7 @@ class SimulateurServiceImplTest {
             // EmailTemplateService doit avoir été appelé avec les bons arguments
             verify(emailTemplateService, times(1))
                     .construireEmailSimulation(
-                            anyString(), anyString(), any(), any());
+                            anyString(), anyString(), anyString(), any(), any());
 
             // EmailService doit avoir reçu le corps produit par le template
             verify(emailService, times(1)).envoyer(any());
@@ -476,7 +476,7 @@ class SimulateurServiceImplTest {
             when(calculMoteurService.calculerEcheance(any(), anyInt(), any(), any(), any()))
                     .thenReturn(resultatMock);
             when(emailTemplateService.construireEmailSimulation(
-                    anyString(), anyString(), any(), any()))
+                            anyString(), anyString(), anyString(), any(), any()))
                     .thenReturn("<html>corps</html>");
 
             // When
@@ -486,7 +486,7 @@ class SimulateurServiceImplTest {
             org.mockito.InOrder inOrder =
                     org.mockito.Mockito.inOrder(emailTemplateService, emailService);
             inOrder.verify(emailTemplateService).construireEmailSimulation(
-                    anyString(), anyString(), any(), any());
+                            anyString(), anyString(), anyString(), any(), any());
             inOrder.verify(emailService).envoyer(any());
         }
 
@@ -503,7 +503,7 @@ class SimulateurServiceImplTest {
                     .hasMessageContaining("m.diallo@email.com");
 
             verify(emailTemplateService, never())
-                    .construireEmailSimulation(any(), any(), any(), any());
+                    .construireEmailSimulation(any(), any(), any(), any(), any());
             verify(emailService, never()).envoyer(any());
             verify(calculMoteurService, never())
                     .calculerEcheance(any(), anyInt(), any(), any(), any());
@@ -522,7 +522,7 @@ class SimulateurServiceImplTest {
                     .hasMessageContaining("m.diallo@email.com");
 
             verify(emailTemplateService, never())
-                    .construireEmailSimulation(any(), any(), any(), any());
+                    .construireEmailSimulation(any(), any(), any(), any(), any());
             verify(emailService, never()).envoyer(any());
         }
 
@@ -550,7 +550,7 @@ class SimulateurServiceImplTest {
                     .isInstanceOf(ValidationMetierException.class);
 
             verify(emailTemplateService, never())
-                    .construireEmailSimulation(any(), any(), any(), any());
+                    .construireEmailSimulation(any(), any(), any(), any(), any());
             verify(emailService, never()).envoyer(any());
         }
     }
