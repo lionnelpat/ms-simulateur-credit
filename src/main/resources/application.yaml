@@ -1,92 +1,23 @@
+logging:
+  level:
+    org.springframework.cloud.consul: DEBUG
+    org.springframework.cloud.config: DEBUG
+
 spring:
-  application:
-    name: ms-simulateur-credit
-
-  # ===== JACKSON =====
-  jackson:
-    property-naming-strategy: SNAKE_CASE
-    serialization:
-      write-dates-as-timestamps: false
-    deserialization:
-      fail-on-unknown-properties: false
-    default-property-inclusion: non_null
-
-  # ===== JPA (framework — identique dans tous les environnements) =====
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    show-sql: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        format_sql: true
-        default_schema: public
-
-  # ===== LIQUIBASE =====
-  liquibase:
-    change-log: classpath:db/changelog/db.changelog-master.xml
-    enabled: true
-    default-schema: public
-
-  # ===== CONSUL =====
-  # La datasource, Redis, la sécurité et les niveaux de log sont externalisés
-  # dans le KV Consul selon le profil actif :
-  #   config/ms-simulateur-credit/data          → config commune (produits, antispam, middleware)
-  #   config/ms-simulateur-credit,dev/data       → config dev  (DB, Redis, logging)
-  #   config/ms-simulateur-credit,prod/data      → config prod (DB, Redis, logging)
-  #   config/ms-simulateur-credit,staging/data   → config staging
-  # UI : http://localhost:8500/ui/dc1/kv
   config:
-    import: "optional:consul:"
+    import: optional:consul:10.150.150.226:8500
   cloud:
     consul:
-      enabled: false
-      host: ${CONSUL_HOST:localhost}
-      port: ${CONSUL_PORT:8500}
-      discovery:
-        enabled: false
-        instance-id: ${spring.application.name}:${server.port:8081}
-        health-check-path: /actuator/health
-        health-check-interval: 15s
-        prefer-ip-address: true
       config:
-        enabled: false
-        format: YAML
-        prefix: config
-        default-context: ms-simulateur-credit
-        data-key: data
-        profile-separator: ","
-        watch:
-          enabled: false
+        prefixes: config-succ
+        default-context: ms-simulateur
+        data-key: properties
+        format: yaml
+        acl-token: b6ed1ef6-2bcf-7712-3190-fc79ef7343ca
+      host: 10.150.150.226
+      port: 8500
+      discovery:
+        prefer-ip-address: true
+        acl-token: b6ed1ef6-2bcf-7712-3190-fc79ef7343ca
 
-# ===== MIDDLEWARE — ms-notification =====
-# Fallback si Consul n'est pas actif (run local sans infra).
-# En Docker, Consul surcharge avec http://ms-notification:8082.
-middleware:
-  base-url-mail: http://ms-notification:8082
-  mail:
-    api-path: /api/v1/notifications/email
 
-# ===== CORS =====
-# Fallback si Consul n'est pas actif (run local sans infra).
-# En dev/prod, Consul surcharge ces valeurs via le KV.
-cors:
-  allowed-origins:
-    - http://localhost:4200
-    - https://localhost:4200
-
-# ===== SERVEUR =====
-server:
-  port: 8081
-  servlet:
-    context-path: /
-
-# ===== ACTUATOR =====
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics
-  endpoint:
-    health:
-      show-details: when-authorized
