@@ -1,18 +1,22 @@
 spring:
   config:
-    import: optional:consul:10.150.150.226:8500
+    import: "consul:"
   cloud:
     consul:
+      host: ${CONSUL_HOST:localhost}
+      port: ${CONSUL_PORT:8500}
       config:
+        enabled: true
         prefixes: config-succ
         default-context: ms-simulateur
-        data-key: properties
-        format: yaml
-        acl-token: b6ed1ef6-2bcf-7712-3190-fc79ef7343ca
-      host: 10.150.150.226
-      port: 8500
+        data-key: properties.yml
+        format: YAML
+        acl-token: ${CONSUL_ACL_TOKEN:}
+        fail-fast: true
+        watch:
+          enabled: true
+          delay: 5000
       discovery:
+        enabled: true
         prefer-ip-address: true
-        acl-token: b6ed1ef6-2bcf-7712-3190-fc79ef7343ca
-
-
+        acl-token: ${CONSUL_ACL_TOKEN:}

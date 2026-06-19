@@ -1,24 +1,80 @@
 # ==============================================================
-# Configuration profil PROD
+# Configuration Production — ms-simulateur-credit
 # Clé Consul : config/ms-simulateur-credit,prod/data
-# Les valeurs sensibles (mots de passe) sont injectées via
-# variables d'environnement — ne jamais les écrire en clair ici.
+#
+# Ce fichier contient la configuration COMPLÈTE pour le profil
+# prod (commune + surcharges prod fusionnées).
+#
+# ⚠  Les valeurs sensibles ne sont jamais écrites en clair ici.
+#    Elles sont injectées via variables d'environnement au
+#    démarrage du conteneur (DB_HOST, DB_PASSWORD, REDIS_HOST…).
+#
+# Rechargement à chaud possible via l'UI Consul sans redéploiement
+# (sauf spring.datasource.* et spring.data.redis.* qui nécessitent
+# un redémarrage applicatif).
 # ==============================================================
 
+
+# ══════════════════════════════════════════════════════════════
+# SERVEUR
+# ══════════════════════════════════════════════════════════════
+server:
+  port: ${SERVER_PORT:8081}
+  servlet:
+    context-path: /
+
+
+# ══════════════════════════════════════════════════════════════
+# SPRING
+# ══════════════════════════════════════════════════════════════
 spring:
-  # ── Base de données ─────────────────────────────────────────
+
+  # ── Identité de l'application ────────────────────────────────
+  application:
+    name: ms-simulateur-credit
+
+  # ── Sérialisation JSON ───────────────────────────────────────
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: non_null
+
+  # ── Base de données ──────────────────────────────────────────
+  # Valeurs sensibles injectées par variables d'environnement.
   datasource:
     url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
+      pool-name: SimulateurHikariPool
       connection-timeout: 20000
       maximum-pool-size: 30
       minimum-idle: 10
-      pool-name: SimulateurHikariPool
 
-  # ── Redis ────────────────────────────────────────────────────
+  # ── JPA ──────────────────────────────────────────────────────
+  # ddl-auto: none — Liquibase gère intégralement le schéma.
+  # Hibernate ne doit jamais créer/modifier de tables en prod.
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        default_schema: public
+
+  # ── Liquibase ─────────────────────────────────────────────────
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    enabled: true
+    default-schema: public
+
+  # ── Redis (anti-spam) ────────────────────────────────────────
   data:
     redis:
       host: ${REDIS_HOST}
@@ -31,25 +87,211 @@ spring:
           max-idle: 8
           min-idle: 4
 
-  # ── Sécurité OAuth2 ─────────────────────────────────────────
+  # ── Sécurité OAuth2 / Keycloak ───────────────────────────────
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI}
 
-# ── CORS (prod : domaines de production CBAO) ────────────────
-# Mettre à jour ici les domaines frontend autorisés — rechargeable via Consul sans redéploiement
+
+# ══════════════════════════════════════════════════════════════
+# ACTUATOR
+# ══════════════════════════════════════════════════════════════
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+
+# ══════════════════════════════════════════════════════════════
+# CORS
+# Mettre à jour ici les domaines frontend autorisés.
+# Rechargeable via Consul sans redéploiement.
+# ══════════════════════════════════════════════════════════════
 cors:
   allowed-origins:
     - https://app.cbao.sn
     - https://simulateur.cbao.sn
 
-# ── Niveaux de log (prod : minimal) ──────────────────────────
+
+# ══════════════════════════════════════════════════════════════
+# MIDDLEWARE — Service de notification email
+# ══════════════════════════════════════════════════════════════
+middleware:
+  base-url-mail: http://ms-notification:8082
+  mail:
+    api-path: /api/v1/notifications/email
+
+
+# ══════════════════════════════════════════════════════════════
+# CATALOGUE PRODUITS — Service ms-parametrage
+# Rechargeable à chaud via POST /api/v1/simulations/produits/refresh
+# ══════════════════════════════════════════════════════════════
+catalogue:
+  base-url: http://ms-bo-credit:8082
+  endpoint: /api/v1/types-credit
+  timeout-seconds: 10
+  defaults:
+    methode-calcul: AMORTISSEMENT_CONSTANT
+    taux-endettement-max: 33.0
+    taux-usure-applique: 15.0
+    coefficient-taxe: 0.0
+
+
+# ══════════════════════════════════════════════════════════════
+# ANTI-SPAM
+# ══════════════════════════════════════════════════════════════
+antispam:
+  max-envois-par-heure: 3
+
+
+# ══════════════════════════════════════════════════════════════
+# LOGGING
+# ══════════════════════════════════════════════════════════════
 logging:
   level:
-    bank.cbao: WARN
+    root: WARN
+    bank.cbao: INFO
     org.springframework.web: WARN
     org.hibernate.SQL: OFF
   file:
     name: /var/log/digicred/ms-simulateur-credit.log
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+
+# ══════════════════════════════════════════════════════════════
+# PARAMÉTRAGE DES PRODUITS CRÉDIT
+# Modifiable à chaud sans redéploiement.
+# ══════════════════════════════════════════════════════════════
+simulateur:
+  produits:
+
+    # ── Sénégal ────────────────────────────────────────────────
+    - code-pays: SN
+      produit-code: CRED_CONSO_SN
+      produit-nom: Crédit Consommation Sénégal
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 50000000
+      duree-min-mois: 6
+      duree-max-mois: 84
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.17
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    - code-pays: SN
+      produit-code: CRED_IMMO_SN
+      produit-nom: Crédit Immobilier Sénégal
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 50000000
+      duree-min-mois: 6
+      duree-max-mois: 84
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.17
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    # ── Bénin ──────────────────────────────────────────────────
+    - code-pays: BJ
+      produit-code: CRED_CONSO_BJ
+      produit-nom: Crédit Consommation Bénin
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    - code-pays: BJ
+      produit-code: CRED_IMMO_BJ
+      produit-nom: Crédit Immobilier Bénin
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    # ── Burkina Faso ───────────────────────────────────────────
+    - code-pays: BF
+      produit-code: CRED_CONSO_BF
+      produit-nom: Crédit Consommation Burkina Faso
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    - code-pays: BF
+      produit-code: CRED_IMMO_BF
+      produit-nom: Crédit Immobilier Burkina Faso
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    # ── Niger ──────────────────────────────────────────────────
+    - code-pays: NE
+      produit-code: CRED_CONSO_NE
+      produit-nom: Crédit Consommation Niger
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0
+
+    - code-pays: NE
+      produit-code: CRED_IMMO_NE
+      produit-nom: Crédit Immobilier Niger
+      methode-calcul: AMORTISSEMENT_CONSTANT
+      montant-min: 100000
+      montant-max: 30000000
+      duree-min-mois: 6
+      duree-max-mois: 60
+      taux-nominal-min: 6.5
+      taux-nominal-max: 10.0
+      taux-nominal-defaut: 8.0
+      coefficient-taxe: 1.18
+      taux-endettement-max: 33.0
+      taux-usure-applique: 15.0

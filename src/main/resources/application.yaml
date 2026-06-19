@@ -1,23 +1,73 @@
-logging:
-  level:
-    org.springframework.cloud.consul: DEBUG
-    org.springframework.cloud.config: DEBUG
-
 spring:
+  application:
+    name: ms-simulateur-credit
+
+  # ── Consul : host résolu depuis l'environnement ──────────────
+  # Docker  : CONSUL_HOST=consul  (nom du service docker-compose)
+  # Local   : CONSUL_HOST absent  → fallback localhost
   config:
-    import: optional:consul:10.150.150.226:8500
+    import: "optional:consul:"
   cloud:
     consul:
+      host: ${CONSUL_HOST:localhost}
+      port: ${CONSUL_PORT:8500}
       config:
-        prefixes: config-succ
-        default-context: ms-simulateur
-        data-key: properties
+        enabled: true
+        prefixes: config
+        default-context: ms-simulateur-credit
+        data-key: data
         format: yaml
-        acl-token: b6ed1ef6-2bcf-7712-3190-fc79ef7343ca
-      host: 10.150.150.226
-      port: 8500
+        fail-fast: false
+        watch:
+          enabled: true
+          delay: 5000
       discovery:
-        prefer-ip-address: true
-        acl-token: b6ed1ef6-2bcf-7712-3190-fc79ef7343ca
+        enabled: false
 
+  # ── Jackson ──────────────────────────────────────────────────
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: non_null
 
+  # ── JPA ──────────────────────────────────────────────────────
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        default_schema: public
+
+  # ── Liquibase ─────────────────────────────────────────────────
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    enabled: true
+    default-schema: public
+
+# ── Serveur ──────────────────────────────────────────────────────────────────
+server:
+  port: ${SERVER_PORT:8081}
+  servlet:
+    context-path: /
+
+# ── Fallbacks locaux — écrasés par Consul en Docker ──────────────────────────
+# (catalogue est requis au démarrage ; Consul fournit la valeur réelle)
+catalogue:
+  base-url: http://ms-bo-credit:8082
+  endpoint: /api/v1/types-credit
+  timeout-seconds: 10
+  defaults:
+    methode-calcul: AMORTISSEMENT_CONSTANT
+    taux-endettement-max: 33.0
+    taux-usure-applique: 15.0
+    coefficient-taxe: 0.0
+
+logging:
+  level:
+    org.springframework.cloud.consul: INFO

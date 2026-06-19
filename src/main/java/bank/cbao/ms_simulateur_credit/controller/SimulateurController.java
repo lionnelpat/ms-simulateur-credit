@@ -4,8 +4,10 @@ import bank.cbao.ms_simulateur_credit.dto.request.PartagerSimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SoumissionRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.PartagerSimulationResponseDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.ProduitCatalogueDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.SimulationResultDTO;
 import bank.cbao.ms_simulateur_credit.dto.response.SoumissionResponseDTO;
+import bank.cbao.ms_simulateur_credit.service.CatalogueService;
 import bank.cbao.ms_simulateur_credit.service.SimulateurService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -14,10 +16,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * Controller REST du simulateur de crédit.
@@ -38,6 +43,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class SimulateurController {
 
     private final SimulateurService simulateurService;
+    private final CatalogueService catalogueService;
+
+    /**
+     * Retourne la liste des produits de crédit disponibles (depuis le cache Redis).
+     * Utilisé par le frontend pour alimenter les selects pays/produit du simulateur.
+     */
+    @GetMapping("/produits")
+    public ResponseEntity<List<ProduitCatalogueDTO>> getProduits() {
+        log.debug("GET /produits");
+        return ResponseEntity.ok(catalogueService.getProduits());
+    }
+
+    /**
+     * Force le rechargement du catalogue depuis ms-bo-credit et écrase Redis.
+     * Utile après un ajout/modification de produit sans redémarrage.
+     */
+    @PostMapping("/produits/refresh")
+    public ResponseEntity<Void> rafraichirCatalogue() {
+        log.info("POST /produits/refresh — rechargement catalogue demandé");
+        catalogueService.chargerProduits();
+        return ResponseEntity.noContent().build();
+    }
 
     /**
      * Calcule une simulation du montant des échéances d'un credit sans persistance.

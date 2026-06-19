@@ -16,6 +16,7 @@ import bank.cbao.ms_simulateur_credit.exception.ParametrageIndisponibleException
 import bank.cbao.ms_simulateur_credit.exception.SimulationDejaPartageException;
 import bank.cbao.ms_simulateur_credit.exception.ValidationMetierException;
 import org.springframework.dao.DataAccessResourceFailureException;
+import bank.cbao.ms_simulateur_credit.service.CatalogueService;
 import bank.cbao.ms_simulateur_credit.service.SimulateurService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -56,6 +57,9 @@ class SimulateurControllerTest {
 
     @MockitoBean
     private SimulateurService simulateurService;
+
+    @MockitoBean
+    private CatalogueService catalogueService;
 
     // =========================================================
     // POST /api/v1/simulations/calculer

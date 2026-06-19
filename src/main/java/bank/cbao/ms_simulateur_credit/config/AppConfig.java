@@ -5,6 +5,7 @@ import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -23,12 +24,23 @@ import java.util.concurrent.Executor;
 @Slf4j
 @Configuration
 @EnableAsync
-@EnableConfigurationProperties({SimulateurProperties.class, CorsProperties.class})
+@EnableConfigurationProperties({SimulateurProperties.class, CorsProperties.class, CatalogueProperties.class})
 public class AppConfig implements AsyncConfigurer {
 
+    /** RestTemplate générique — utilisé pour l'envoi d'emails (multipart). */
     @Bean
     public RestTemplate restTemplate() {
         return new RestTemplate();
+    }
+
+    /** RestTemplate dédié aux appels vers ms-bo-credit, avec timeouts configurés. */
+    @Bean
+    public RestTemplate catalogueRestTemplate(CatalogueProperties catalogueProperties) {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        int timeoutMs = catalogueProperties.getTimeoutSeconds() * 1000;
+        factory.setConnectTimeout(timeoutMs);
+        factory.setReadTimeout(timeoutMs);
+        return new RestTemplate(factory);
     }
 
     /**

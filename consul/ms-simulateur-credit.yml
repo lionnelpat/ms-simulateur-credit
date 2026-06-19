@@ -145,6 +145,17 @@ middleware:
   mail:
     api-path: /api/v1/notifications/email
 
+# ── Catalogue produits — ms-bo-credit ────────────────────────
+catalogue:
+  base-url: http://ms-bo-credit:8082
+  endpoint: /api/v1/types-credit
+  timeout-seconds: 10
+  defaults:
+    methode-calcul: AMORTISSEMENT_CONSTANT
+    taux-endettement-max: 33.0
+    taux-usure-applique: 15.0
+    coefficient-taxe: 0.0
+
 # ── Format de log (commun à tous les environnements) ─────────
 logging:
   pattern:
