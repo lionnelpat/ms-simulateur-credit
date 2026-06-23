@@ -1,5 +1,6 @@
 package bank.cbao.ms_simulateur_credit.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 
@@ -8,32 +9,27 @@ import java.util.List;
 
 /**
  * Résultat d'un calcul de simulation retourné au prospect.
- * Contient les données affichées à l'écran + le tableau d'amortissement complet.
- * Le taux effectif (TTC) n'est jamais exposé — seul le taux HT saisi est affiché.
+ * {@code simulationId} est présent uniquement pour les appels publics
+ * (calculerEcheance / calculerCapaciteEmprunt) afin de permettre au frontend
+ * de référencer la simulation sauvegardée.
  */
 @Builder
 public record SimulationResultDTO(
 
-        /** Mensualité calculée en FCFA, arrondie à l'entier supérieur */
+        Long simulationId,
+
         BigDecimal montantEcheance,
 
-        /** Total remboursé sur la durée = montant_echeance × duree_mois */
         BigDecimal montantTotalCredit,
 
-        /** Coût total des intérêts = montant_total_credit - capital */
         BigDecimal montantTotalInterets,
 
-        /** Taux d'endettement en % = (montant_echeance / salaire) × 100 — null si salaire absent */
         BigDecimal tauxEndettement,
 
-        /**
-         * true si le taux d'endettement dépasse le seuil configuré (défaut 33%).
-         * null si le salaire n'a pas été fourni. Non bloquant.
-         */
         @JsonProperty("alerte_endettement")
         Boolean alerteEndettement,
 
-        /** Tableau d'amortissement complet (n lignes pour n mois) */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
         List<LigneAmortissementDTO> tableauAmortissement
 
 ) {}

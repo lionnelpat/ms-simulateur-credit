@@ -158,6 +158,6 @@ public class SimSimulation {
      * FetchType.LAZY : le prospect n'est chargé que si explicitement accédé.
      */
     @OneToOne(mappedBy = "simulation", cascade = CascadeType.ALL,
-            fetch = FetchType.LAZY, optional = false)
+            fetch = FetchType.LAZY, optional = true)
     private SimProspect prospect;
 }

@@ -87,9 +87,9 @@ public class PdfServiceImpl implements PdfService {
             doc.add(spacer(4f));
             doc.add(buildDisclaimer());
             doc.add(spacer(4f));
-            doc.add(buildSectionTitre("Résultats de votre simulation"));
-            doc.add(buildCarteHero(result));
-            doc.add(spacer(4f));
+//            doc.add(buildSectionTitre("Résultats de votre simulation"));
+//            doc.add(buildCarteHero(result));
+//            doc.add(spacer(4f));
             doc.add(buildTroisMetriques(request, result));
 
             if (result.tauxEndettement() != null) {

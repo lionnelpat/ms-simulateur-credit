@@ -61,6 +61,9 @@ public class SecurityConfig {
                         // ── Endpoints publics simulateur ──
                         .requestMatchers("/api/v1/simulations/**").permitAll()
 
+                        // ── Endpoints back-office (TODO Itération 2 : sécuriser avec JWT Keycloak) ──
+                        .requestMatchers("/api/v1/backoffice/**").permitAll()
+
                         // ── Actuator — public pour les healthchecks Docker ──
                         .requestMatchers("/actuator/**").permitAll()
 

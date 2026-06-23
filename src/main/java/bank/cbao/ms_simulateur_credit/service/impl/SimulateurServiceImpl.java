@@ -24,7 +24,6 @@ import bank.cbao.ms_simulateur_credit.service.PdfService;
 import bank.cbao.ms_simulateur_credit.service.SimulateurService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,17 +31,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Implémentation du service principal de simulation.
- *
- * <p>Orchestre dans l'ordre :</p>
- * <ol>
- *   <li>Récupération du paramétrage produit</li>
- *   <li>Validation métier (bornes, taux d'usure)</li>
- *   <li>Calcul (délégué à {@link CalculMoteurService})</li>
- *   <li>Persistance si soumission (atomique via {@code @Transactional})</li>
- * </ol>
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -50,8 +38,6 @@ public class SimulateurServiceImpl implements SimulateurService {
 
     private static final String SUJET_EMAIL = "Votre simulation de crédit — CBAO Groupe";
     private static final String SOURCE_EMAIL = "simulateur@cbao.sn";
-    private static final String ERR_PERSISTANCE =
-            "Impossible d'enregistrer votre simulation. Veuillez réessayer ultérieurement.";
 
     private final ParametrageService parametrageService;
     private final CalculMoteurService calculMoteurService;
@@ -64,79 +50,74 @@ public class SimulateurServiceImpl implements SimulateurService {
     private final PdfService pdfService;
 
     // =========================================================
-    // POST /api/v1/simulations/calculerEcheance
+    // Endpoints publics — calcul + persistance anonyme
     // =========================================================
 
     @Override
+    @Transactional
     public SimulationResultDTO calculerEcheance(SimulationRequestDTO request) {
-        log.info("Calcul simulation — pays={}, produit={}, montant={}, durée={} mois",
-                request.codePays(), request.produitCode(),
-                request.montant(), request.dureeMois());
+        log.info("Calcul écheance — pays={}, produit={}, montant={}, durée={} mois",
+                request.codePays(), request.produitCode(), request.montant(), request.dureeMois());
 
         ProduitConfig config = parametrageService.getParametresProduit(
                 request.codePays(), request.produitCode());
-
         validerParametresMetier(request, config);
 
-        return calculMoteurService.calculerEcheance(
-                request.montant(),
-                request.dureeMois(),
-                request.taux(),
-                request.salaire(),
-                config
-        );
+        SimulationResultDTO resultat = execCalculEcheance(request, config);
+
+        // Persistance anonyme (prospect = null)
+        SimSimulation sim = simulationMapper.toEntityAnonymeEcheance(request, resultat, config);
+        sim = simulationRepository.save(sim);
+
+        log.debug("Simulation anonyme persistée — id={}", sim.getId());
+        return withSimulationId(resultat, sim.getId());
     }
 
-    // =========================================================
-    // POST /api/v1/simulations/calculerCapaciteEmprunt
-    // =========================================================
     @Override
+    @Transactional
     public SimulationResultDTO calculerCapaciteEmprunt(SimulationRequestDTO request) {
-        log.info("Calcul simulation capacite emprunt — pays={}, produit={}, mensualité={}, durée={} mois",
-                request.codePays(), request.produitCode(),
-                request.mensualite(), request.dureeMois());
+        log.info("Calcul capacité — pays={}, produit={}, mensualité={}, durée={} mois",
+                request.codePays(), request.produitCode(), request.mensualite(), request.dureeMois());
 
         ProduitConfig config = parametrageService.getParametresProduit(
                 request.codePays(), request.produitCode());
-
         validerParametresMetier(request, config);
 
-        return calculMoteurService.calculerCapaciteEmprunt(
-                request.mensualite(),
-                request.dureeMois(),
-                request.taux(),
-                request.salaire(),
-                config
-        );
+        SimulationResultDTO resultat = execCalculCapacite(request, config);
+
+        SimSimulation sim = simulationMapper.toEntityAnonymeCapacite(request, resultat, config);
+        sim = simulationRepository.save(sim);
+
+        log.debug("Simulation capacité anonyme persistée — id={}", sim.getId());
+        return withSimulationId(resultat, sim.getId());
     }
 
     // =========================================================
-    // POST /api/v1/simulations/soumettre
+    // Soumission — crée un lead (simulation + prospect)
     // =========================================================
 
     @Override
     @Transactional
     public SoumissionResponseDTO soumettre(SoumissionRequestDTO request) {
-        log.info("Soumission simulation — pays={}, produit={}, prospect={}",
+        log.info("Soumission — pays={}, produit={}, prospect={}",
                 request.simulation().codePays(),
                 request.simulation().produitCode(),
                 request.prospect().email());
-
-        SimulationResultDTO resultat = calculerEcheance(request.simulation());
 
         ProduitConfig config = parametrageService.getParametresProduit(
                 request.simulation().codePays(),
                 request.simulation().produitCode());
 
-        SimSimulation simulation = simulationMapper.toEntity(
-                request.simulation(), resultat, config);
+        // Calcul pur (sans persistance) — évite de créer un doublon anonyme
+        SimulationResultDTO resultat = execCalculEcheance(request.simulation(), config);
 
+        SimSimulation simulation = simulationMapper.toEntity(request.simulation(), resultat, config);
         SimProspect prospect = prospectMapper.toEntity(request.prospect(), simulation);
         simulation.setProspect(prospect);
 
-        SimSimulation saved = persister(simulation, request);
+        SimSimulation saved = simulationRepository.save(simulation);
 
-        log.info("Simulation persistée avec succès — id={}", saved.getId());
+        log.info("Lead persisté — id={}", saved.getId());
 
         return SoumissionResponseDTO.builder()
                 .simulationId(saved.getId())
@@ -146,57 +127,34 @@ public class SimulateurServiceImpl implements SimulateurService {
     }
 
     // =========================================================
-    // POST /api/v1/simulations/pdf
+    // PDF & Partage — calcul pur, pas de persistance
     // =========================================================
 
     @Override
     public byte[] genererPdfSimulation(SimulationRequestDTO request) {
-        log.info("Génération PDF — pays={}, produit={}",
-                request.codePays(), request.produitCode());
-
         ProduitConfig config = parametrageService.getParametresProduit(
                 request.codePays(), request.produitCode());
-
         validerParametresMetier(request, config);
-
-        SimulationResultDTO result = calculMoteurService.calculerEcheance(
-                request.montant(),
-                request.dureeMois(),
-                request.taux(),
-                request.salaire(),
-                config);
-
-        return pdfService.genererRecapitulatifSimulation(
-                request, result, config.getProduitNom());
+        SimulationResultDTO result = execCalculEcheance(request, config);
+        return pdfService.genererRecapitulatifSimulation(request, result, config.getProduitNom());
     }
-
-    // =========================================================
-    // POST /api/v1/simulations/partager
-    // =========================================================
 
     @Override
     public PartagerSimulationResponseDTO partager(PartagerSimulationRequestDTO request) {
         String email = request.email();
         String prenom = request.prenom();
 
-        log.info("Partage simulation — destinataire={} ({} {})",
-                email, prenom, request.nom());
+        log.info("Partage — destinataire={} ({} {})", email, prenom, request.nom());
 
         antiSpamService.verifierLimiteEnvoi(email);
         antiSpamService.verifierDeduplication(email, request.simulation());
 
-        SimulationResultDTO resultat = calculerEcheance(request.simulation());
-
         ProduitConfig config = parametrageService.getParametresProduit(
-                request.simulation().codePays(),
-                request.simulation().produitCode());
+                request.simulation().codePays(), request.simulation().produitCode());
+        SimulationResultDTO resultat = execCalculEcheance(request.simulation(), config);
 
         String corpsHtml = emailTemplateService.construireEmailSimulation(
-                prenom,
-                request.nom(),
-                config.getProduitNom(),
-                request.simulation(),
-                resultat);
+                prenom, request.nom(), config.getProduitNom(), request.simulation(), resultat);
 
         emailService.envoyer(EmailDTO.builder()
                 .destination(email)
@@ -205,7 +163,7 @@ public class SimulateurServiceImpl implements SimulateurService {
                 .source(SOURCE_EMAIL)
                 .build());
 
-        log.info("Envoi email déclenché pour {} <{}> — traitement asynchrone", prenom, email);
+        log.info("Email déclenché pour {} <{}>", prenom, email);
 
         return PartagerSimulationResponseDTO.builder()
                 .message("Bonjour " + prenom + ", votre simulation vous sera envoyée "
@@ -215,111 +173,86 @@ public class SimulateurServiceImpl implements SimulateurService {
     }
 
     // =========================================================
-    // Méthodes privées
+    // Méthodes privées — calcul pur (sans persistance)
     // =========================================================
 
-    /**
-     * Persiste la simulation en base avec gestion explicite des erreurs BDD.
-     */
-    private SimSimulation persister(SimSimulation simulation, SoumissionRequestDTO request) {
-        try {
-            return simulationRepository.save(simulation);
-        } catch (DataAccessException e) {
-            log.error("Erreur BDD — pays={}, produit={}",
-                    request.simulation().codePays(),
-                    request.simulation().produitCode(), e);
-            throw new RuntimeException(ERR_PERSISTANCE, e);
-        }
+    private SimulationResultDTO execCalculEcheance(SimulationRequestDTO request, ProduitConfig config) {
+        return calculMoteurService.calculerEcheance(
+                request.montant(), request.dureeMois(), request.taux(), request.salaire(), config);
     }
 
-    /**
-     * Valide les paramètres de simulation contre les bornes du produit.
-     *
-     * <p>Stratégie fail-all : toutes les erreurs sont collectées avant
-     * de lever l'exception, afin de retourner un maximum d'informations
-     * au prospect en un seul appel.</p>
-     */
+    private SimulationResultDTO execCalculCapacite(SimulationRequestDTO request, ProduitConfig config) {
+        return calculMoteurService.calculerCapaciteEmprunt(
+                request.mensualite(), request.dureeMois(), request.taux(), request.salaire(), config);
+    }
+
+    private SimulationResultDTO withSimulationId(SimulationResultDTO resultat, Long id) {
+        return SimulationResultDTO.builder()
+                .simulationId(id)
+                .montantEcheance(resultat.montantEcheance())
+                .montantTotalCredit(resultat.montantTotalCredit())
+                .montantTotalInterets(resultat.montantTotalInterets())
+                .tauxEndettement(resultat.tauxEndettement())
+                .alerteEndettement(resultat.alerteEndettement())
+                .tableauAmortissement(resultat.tableauAmortissement())
+                .build();
+    }
+
+    // =========================================================
+    // Validation métier
+    // =========================================================
+
     private void validerParametresMetier(SimulationRequestDTO request, ProduitConfig config) {
         List<ErreurChamp> erreurs = new ArrayList<>();
 
-        // verifie si montant est defini dans la request avant de faire les validations metier
-        if (request.montant() != null) {
-            validerMontant(request.montant(), config, erreurs);
-        }
-        // verifie si mensualite est defini dans la request avant de faire les validations metier
-        if (request.mensualite() != null) {
-            validerMensualie(request.mensualite(), erreurs);
-        }
+        if (request.montant() != null)    validerMontant(request.montant(), config, erreurs);
+        if (request.mensualite() != null) validerMensualite(request.mensualite(), erreurs);
 
         validerDuree(request.dureeMois(), config, erreurs);
         validerTaux(request.taux(), config, erreurs);
 
-        if (!erreurs.isEmpty()) {
-            throw new ValidationMetierException(erreurs);
-        }
+        if (!erreurs.isEmpty()) throw new ValidationMetierException(erreurs);
     }
 
-    private void validerMontant(
-            BigDecimal montant, ProduitConfig config, List<ErreurChamp> erreurs) {
-
-        if (montant.compareTo(config.getMontantMin()) < 0) {
+    private void validerMontant(BigDecimal montant, ProduitConfig config, List<ErreurChamp> erreurs) {
+        if (montant.compareTo(config.getMontantMin()) < 0)
             erreurs.add(new ErreurChamp("montant",
-                    "Le montant minimum est de "
-                            + formaterMontant(config.getMontantMin()) + " FCFA"));
-        }
-        if (montant.compareTo(config.getMontantMax()) > 0) {
+                    "Le montant minimum est de " + formaterMontant(config.getMontantMin()) + " FCFA"));
+        if (montant.compareTo(config.getMontantMax()) > 0)
             erreurs.add(new ErreurChamp("montant",
-                    "Le montant maximum est de "
-                            + formaterMontant(config.getMontantMax()) + " FCFA"));
-        }
+                    "Le montant maximum est de " + formaterMontant(config.getMontantMax()) + " FCFA"));
     }
 
-    private void validerMensualie(BigDecimal mensualite, List<ErreurChamp> erreurs) {
-        if (mensualite.compareTo(BigDecimal.ZERO) <= 0) {
-            erreurs.add(new ErreurChamp("mensualite",
-                    "La mensualité doit être supérieure à 0 FCFA"));
-        }
+    private void validerMensualite(BigDecimal mensualite, List<ErreurChamp> erreurs) {
+        if (mensualite.compareTo(BigDecimal.ZERO) <= 0)
+            erreurs.add(new ErreurChamp("mensualite", "La mensualité doit être supérieure à 0 FCFA"));
     }
 
-    private void validerDuree(
-            int dureeMois, ProduitConfig config, List<ErreurChamp> erreurs) {
-
-        if (dureeMois < config.getDureeMinMois()) {
+    private void validerDuree(int dureeMois, ProduitConfig config, List<ErreurChamp> erreurs) {
+        if (dureeMois < config.getDureeMinMois())
             erreurs.add(new ErreurChamp("duree_mois",
                     "La durée minimale est de " + config.getDureeMinMois() + " mois"));
-        }
-        if (dureeMois > config.getDureeMaxMois()) {
+        if (dureeMois > config.getDureeMaxMois())
             erreurs.add(new ErreurChamp("duree_mois",
                     "La durée maximale est de " + config.getDureeMaxMois() + " mois"));
-        }
     }
 
-    private void validerTaux(
-            BigDecimal taux, ProduitConfig config, List<ErreurChamp> erreurs) {
-
-        if (taux.compareTo(config.getTauxNominalMin()) < 0) {
+    private void validerTaux(BigDecimal taux, ProduitConfig config, List<ErreurChamp> erreurs) {
+        if (taux.compareTo(config.getTauxNominalMin()) < 0)
             erreurs.add(new ErreurChamp("taux",
                     "Le taux minimum est de " + config.getTauxNominalMin() + "%"));
-        }
-        if (taux.compareTo(config.getTauxNominalMax()) > 0) {
+        if (taux.compareTo(config.getTauxNominalMax()) > 0)
             erreurs.add(new ErreurChamp("taux",
                     "Le taux maximum est de " + config.getTauxNominalMax() + "%"));
-        }
 
         BigDecimal tauxEffectif = taux.add(config.getCoefficientTaxe());
-        if (tauxEffectif.compareTo(config.getTauxUsureApplique()) > 0) {
+        if (tauxEffectif.compareTo(config.getTauxUsureApplique()) > 0)
             erreurs.add(new ErreurChamp("taux",
-                    "Le taux effectif de " + tauxEffectif
-                            + "% dépasse le taux d'usure légal de "
+                    "Le taux effectif de " + tauxEffectif + "% dépasse le taux d'usure légal de "
                             + config.getTauxUsureApplique() + "%"));
-        }
     }
 
-    /**
-     * Formate un montant FCFA avec séparateur de milliers.
-     * Exemple : 50000000 → "50 000 000"
-     */
     private String formaterMontant(BigDecimal montant) {
-        return String.format("%,.0f", montant).replace(",", "\u00A0");
+        return String.format("%,.0f", montant).replace(",", " ");
     }
 }
