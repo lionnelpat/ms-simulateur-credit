@@ -107,6 +107,7 @@ public class SimulateurServiceImpl implements SimulateurService {
         ProduitConfig config = parametrageService.getParametresProduit(
                 request.simulation().codePays(),
                 request.simulation().produitCode());
+        validerParametresMetier(request.simulation(), config);
 
         // Calcul pur (sans persistance) — évite de créer un doublon anonyme
         SimulationResultDTO resultat = execCalculEcheance(request.simulation(), config);
@@ -151,6 +152,7 @@ public class SimulateurServiceImpl implements SimulateurService {
 
         ProduitConfig config = parametrageService.getParametresProduit(
                 request.simulation().codePays(), request.simulation().produitCode());
+        validerParametresMetier(request.simulation(), config);
         SimulationResultDTO resultat = execCalculEcheance(request.simulation(), config);
 
         String corpsHtml = emailTemplateService.construireEmailSimulation(

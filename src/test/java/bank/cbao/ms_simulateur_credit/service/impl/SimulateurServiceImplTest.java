@@ -95,15 +95,23 @@ class SimulateurServiceImplTest {
             when(calculMoteurService.calculerEcheance(any(), anyInt(), any(), any(), any()))
                     .thenReturn(resultatMock);
 
+            SimSimulation simulationSaved = new SimSimulation();
+            simulationSaved.setId(2001L);
+            when(simulationMapper.toEntityAnonymeEcheance(any(), any(), any()))
+                    .thenReturn(simulationSaved);
+            when(simulationRepository.save(any())).thenReturn(simulationSaved);
+
             // When
             SimulationResultDTO result = simulateurService.calculerEcheance(requestValide);
 
             // Then
             assertThat(result).isNotNull();
+            assertThat(result.simulationId()).isEqualTo(2001L);
             assertThat(result.montantEcheance())
                     .isEqualByComparingTo("91245.67");
             verify(calculMoteurService, times(1))
                     .calculerEcheance(any(), anyInt(), any(), any(), any());
+            verify(simulationRepository, times(1)).save(any());
         }
 
         @Test
@@ -240,6 +248,12 @@ class SimulateurServiceImplTest {
             when(calculMoteurService.calculerCapaciteEmprunt(any(), anyInt(), any(), any(), any()))
                     .thenReturn(resultatMock);
 
+            SimSimulation simulationSaved = new SimSimulation();
+            simulationSaved.setId(3001L);
+            when(simulationMapper.toEntityAnonymeCapacite(any(), any(), any()))
+                    .thenReturn(simulationSaved);
+            when(simulationRepository.save(any())).thenReturn(simulationSaved);
+
             SimulationRequestDTO request = buildRequestCapacite();
 
             // When
@@ -247,9 +261,11 @@ class SimulateurServiceImplTest {
 
             // Then
             assertThat(result).isNotNull();
+            assertThat(result.simulationId()).isEqualTo(3001L);
             assertThat(result.montantEcheance()).isEqualByComparingTo("91245.67");
             verify(calculMoteurService, times(1))
                     .calculerCapaciteEmprunt(any(), anyInt(), any(), any(), any());
+            verify(simulationRepository, times(1)).save(any());
         }
 
         @Test
@@ -260,6 +276,12 @@ class SimulateurServiceImplTest {
                     .thenReturn(configSN);
             when(calculMoteurService.calculerCapaciteEmprunt(any(), anyInt(), any(), any(), any()))
                     .thenReturn(resultatMock);
+
+            SimSimulation simulationSaved = new SimSimulation();
+            simulationSaved.setId(3002L);
+            when(simulationMapper.toEntityAnonymeCapacite(any(), any(), any()))
+                    .thenReturn(simulationSaved);
+            when(simulationRepository.save(any())).thenReturn(simulationSaved);
 
             BigDecimal mensualiteAttendue = new BigDecimal("91246");
             SimulationRequestDTO request = SimulationRequestDTO.builder()
