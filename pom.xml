@@ -14,7 +14,7 @@
 	<artifactId>ms-simulateur-credit</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>ms-simulateur-credit</name>
-	<description>Microservice de simulation de crédit - CBAO Groupe</description>
+	<description>Microservice de simulation de crédit - CBAO Groupe - By The Pastor</description>
 
 	<properties>
 		<java.version>21</java.version>
