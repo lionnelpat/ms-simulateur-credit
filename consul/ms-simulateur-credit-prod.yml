@@ -142,6 +142,15 @@ catalogue:
     taux-usure-applique: 15.0
     coefficient-taxe: 0.0
 
+# ══════════════════════════════════════════════════════════════
+# ZONES / AGENCES — Service ms-bo-credit
+# Rechargeable à chaud via POST /api/v1/simulations/zones/refresh
+# ══════════════════════════════════════════════════════════════
+zones:
+  base-url: http://ms-bo-credit:8082
+  endpoint: /api/v1/zones
+  timeout-seconds: 10
+
 
 # ══════════════════════════════════════════════════════════════
 # ANTI-SPAM

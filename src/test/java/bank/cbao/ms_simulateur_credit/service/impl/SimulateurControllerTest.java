@@ -18,6 +18,7 @@ import bank.cbao.ms_simulateur_credit.exception.ValidationMetierException;
 import org.springframework.dao.DataAccessResourceFailureException;
 import bank.cbao.ms_simulateur_credit.service.CatalogueService;
 import bank.cbao.ms_simulateur_credit.service.SimulateurService;
+import bank.cbao.ms_simulateur_credit.service.ZoneService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -60,6 +61,9 @@ class SimulateurControllerTest {
 
     @MockitoBean
     private CatalogueService catalogueService;
+
+    @MockitoBean
+    private ZoneService zoneService;
 
     // =========================================================
     // POST /api/v1/simulations/calculer

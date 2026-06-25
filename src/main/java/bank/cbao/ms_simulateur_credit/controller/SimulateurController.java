@@ -3,12 +3,10 @@ package bank.cbao.ms_simulateur_credit.controller;
 import bank.cbao.ms_simulateur_credit.dto.request.PartagerSimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SimulationRequestDTO;
 import bank.cbao.ms_simulateur_credit.dto.request.SoumissionRequestDTO;
-import bank.cbao.ms_simulateur_credit.dto.response.PartagerSimulationResponseDTO;
-import bank.cbao.ms_simulateur_credit.dto.response.ProduitCatalogueDTO;
-import bank.cbao.ms_simulateur_credit.dto.response.SimulationResultDTO;
-import bank.cbao.ms_simulateur_credit.dto.response.SoumissionResponseDTO;
+import bank.cbao.ms_simulateur_credit.dto.response.*;
 import bank.cbao.ms_simulateur_credit.service.CatalogueService;
 import bank.cbao.ms_simulateur_credit.service.SimulateurService;
+import bank.cbao.ms_simulateur_credit.service.ZoneService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +42,7 @@ public class SimulateurController {
 
     private final SimulateurService simulateurService;
     private final CatalogueService catalogueService;
+    private final ZoneService zoneService;
 
     /**
      * Retourne la liste des produits de crédit disponibles (depuis le cache Redis).
@@ -56,6 +55,16 @@ public class SimulateurController {
     }
 
     /**
+     * Retourne la liste des zones et agences  disponibles (depuis le cache Redis).
+     * Utilisé par le frontend pour alimenter les selects zones/agances du simulateur.
+     */
+    @GetMapping("/zones")
+    public ResponseEntity<List<ZoneDTO>> getZoneWithAgences() {
+        log.debug("GET /zones");
+        return ResponseEntity.ok(zoneService.getZoneWithAgences());
+    }
+
+    /**
      * Force le rechargement du catalogue depuis ms-bo-credit et écrase Redis.
      * Utile après un ajout/modification de produit sans redémarrage.
      */
@@ -63,6 +72,17 @@ public class SimulateurController {
     public ResponseEntity<Void> rafraichirCatalogue() {
         log.info("POST /produits/refresh — rechargement catalogue demandé");
         catalogueService.chargerProduits();
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Force le rechargement des zones/agences depuis ms-bo-credit et écrase Redis.
+     * Utile après un ajout/modification de zone ou agence sans redémarrage.
+     */
+    @PostMapping("/zones/refresh")
+    public ResponseEntity<Void> rafraichirZones() {
+        log.info("POST /zones/refresh — rechargement zones/agences demandé");
+        zoneService.chargerZones();
         return ResponseEntity.noContent().build();
     }
 

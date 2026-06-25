@@ -24,7 +24,7 @@ import java.util.concurrent.Executor;
 @Slf4j
 @Configuration
 @EnableAsync
-@EnableConfigurationProperties({SimulateurProperties.class, CorsProperties.class, CatalogueProperties.class})
+@EnableConfigurationProperties({SimulateurProperties.class, CorsProperties.class, CatalogueProperties.class, ZoneProperties.class})
 public class AppConfig implements AsyncConfigurer {
 
     /** RestTemplate générique — utilisé pour l'envoi d'emails (multipart). */

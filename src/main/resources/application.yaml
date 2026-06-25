@@ -68,6 +68,11 @@ catalogue:
     taux-usure-applique: 15.0
     coefficient-taxe: 0.0
 
+zones:
+  base-url: http://ms-bo-credit:8082
+  endpoint: /api/v1/zones
+  timeout-seconds: 10
+
 logging:
   level:
     org.springframework.cloud.consul: INFO

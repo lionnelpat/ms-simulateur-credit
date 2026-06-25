@@ -157,6 +157,12 @@ catalogue:
     taux-usure-applique: 15.0
     coefficient-taxe: 0.0
 
+# ── Zones / agences — ms-bo-credit ───────────────────────────
+zones:
+  base-url: http://ms-bo-credit:8082
+  endpoint: /api/v1/zones
+  timeout-seconds: 10
+
 # ── Format de log (commun à tous les environnements) ─────────
 logging:
   pattern:
